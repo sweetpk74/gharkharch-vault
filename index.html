@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GharKharch Vault — Monthly family support in encrypted envelopes</title>
 <meta name="description" content="An overseas sender creates one month of household support as encrypted purpose envelopes on BSC testnet with Zama FHE. Family decrypts only their envelope; the public never sees amounts.">
 <style>
@@ -19,7 +19,7 @@
   .wrap{max-width:920px;margin:0 auto;padding:0 16px;width:100%}
   /* ---------- header / identity ---------- */
   header{background:linear-gradient(150deg,var(--teal) 0%,var(--teal2) 70%,var(--teal3) 100%);
-    color:var(--cream);padding:26px 0 20px;border-bottom:6px solid var(--marigold);position:relative}
+    color:var(--cream);padding:calc(26px + env(safe-area-inset-top,0px)) 0 20px;border-bottom:6px solid var(--marigold);position:relative}
   header:after{content:"";position:absolute;left:0;right:0;bottom:6px;border-bottom:2px dashed rgba(255,247,232,.55)}
   .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   .seal{flex:0 0 auto;width:62px;height:62px;border-radius:16px;background:var(--marigold);
@@ -111,7 +111,7 @@
   /* ---------- receipt print ---------- */
   #receiptPrint{display:none}
   @media(max-width:560px){
-    header{padding:18px 0 14px}
+    header{padding:calc(64px + env(safe-area-inset-top,0px)) 0 14px}
     .brand{flex-wrap:nowrap;gap:10px;align-items:flex-start}
     .seal{width:48px;height:48px;font-size:24px;border-radius:13px}
     h1{font-size:29px}
@@ -345,7 +345,11 @@ en:{
   walletOn:(a,c)=>"Connected: "+a+" · chain "+c+(c===97?" (BSC testnet ✔)":" — WRONG CHAIN, live actions refused"),
   noWalletApp:"No wallet found in this browser. Install a wallet app/extension (for example MetaMask), add BSC testnet (chain 97), get free tBNB from a faucet, then come back. Demo mode needs none of this.",
   wrongChain:c=>"Your wallet is on chain "+c+", not BSC testnet (97). Live action refused — no transaction was sent. Switch network in your wallet and try again. If it shows 56, that is BSC mainnet with real funds: do not use it here.",
-  switchAsk:"Asking your wallet to switch to BSC testnet (chain 97)… approve in the wallet if you agree.",
+  switchAsk:"Asking your wallet to switch to BSC testnet (chain 97)… approve in the wallet if you agree. If the wallet asks to add the network first, approve adding BNB Smart Chain Testnet (chain 97) — testnet only.",
+  switchRejected:"You declined the switch to BSC testnet (chain 97) in your wallet, so live actions stay refused and no transaction was sent. Tap Connect wallet again and approve the network switch (testnet only) when ready. Never approve mainnet chain 56 here.",
+  connectRejected:"You declined connecting the wallet, so nothing is connected and no transaction was sent. Tap Connect wallet again when ready; the wallet will then be asked to switch to BSC testnet (chain 97) only.",
+  switchFailed:d=>"Your wallet did not switch to BSC testnet (chain 97), so live actions stay refused and no transaction was sent. Tap Connect wallet again and approve adding/switching to BNB Smart Chain Testnet if the wallet asks. Never approve mainnet chain 56 here. Wallet detail: "+d,
+  connectedOk:"✔ Wallet connected on BSC testnet (chain 97). Testnet only — no real funds.",
   needConnect:"Connect your wallet first (testnet chain 97).",
   needAddrs:"Live mode needs a valid recipient wallet address (0x… 40 hex) on every envelope. Fill them in the Sender view — demo nicknames are not addresses.",
   needAmounts:"Every envelope amount must be a whole number above 0 for live mode.",
@@ -439,7 +443,11 @@ ru:{
   walletOn:(a,c)=>"Connect hai: "+a+" · chain "+c+(c===97?" (BSC testnet ✔)":" — GALAT CHAIN, live kaam roka jayega"),
   noWalletApp:"Is browser mein wallet nahi mila. Wallet app/extension lagao (masalan MetaMask), BSC testnet (chain 97) add karo, faucet se muft tBNB lo, phir wapas aao. Demo mode mein in mein se kuch nahi chahiye.",
   wrongChain:c=>"Aap ka wallet chain "+c+" par hai, BSC testnet (97) par nahi. Live kaam rok diya — koi transaction nahi gayi. Wallet mein network badal kar dobara try karo. Agar 56 dikhe to wo BSC mainnet hai asli paisay ke saath: yahan istemal mat karo.",
-  switchAsk:"Wallet ko BSC testnet (chain 97) par switch karne ko keh rahe hain… agar raazi ho to wallet mein approve karo.",
+  switchAsk:"Wallet ko BSC testnet (chain 97) par switch karne ko keh rahe hain… agar raazi ho to wallet mein approve karo. Agar wallet pehle network add karne ko kahe to BNB Smart Chain Testnet (chain 97) add karna approve karo — sirf testnet hai.",
+  switchRejected:"Aap ne wallet mein BSC testnet (chain 97) par switch approve nahi kiya, is liye live kaam band hai aur koi transaction nahi gayi. Tayyar ho to Wallet connect dobara dabao aur network switch approve karo (sirf testnet). Mainnet chain 56 yahan kabhi approve mat karo.",
+  connectRejected:"Aap ne wallet connect approve nahi kiya, is liye kuch connect nahi hua aur koi transaction nahi gayi. Tayyar ho to Wallet connect dobara dabao; phir wallet ko sirf BSC testnet (chain 97) par switch karne ko kaha jayega.",
+  switchFailed:d=>"Wallet BSC testnet (chain 97) par switch nahi hua, is liye live kaam band hai aur koi transaction nahi gayi. Wallet connect dobara dabao aur agar wallet kahe to BNB Smart Chain Testnet add/switch approve karo. Mainnet chain 56 yahan kabhi approve mat karo. Wallet detail: "+d,
+  connectedOk:"✔ Wallet BSC testnet (chain 97) par connect ho gaya. Sirf testnet hai — asli paisa nahi.",
   needConnect:"Pehle wallet connect karo (testnet chain 97).",
   needAddrs:"Live mode ke liye har lifafay par sahi wallet address (0x… 40 hex) lazmi hai. Sender view mein bharo — demo naam address nahi hota.",
   needAmounts:"Live mode ke liye har lifafay ki raqam 0 se bari poori tadaad honi chahiye.",
@@ -869,27 +877,58 @@ async function refreshWallet(){
   }catch(e){ /* keep last known */ }
   renderWalletInfo(); renderLivePlan();
 }
+function walletErrCode(e){
+  if(!e) return null;
+  if(e.code!==undefined && e.code!==null) return Number(e.code);
+  if(e.data && e.data.code!==undefined) return Number(e.data.code);
+  if(e.cause && e.cause.code!==undefined) return Number(e.cause.code);
+  return null;
+}
+function walletErrDetail(e){
+  const code = walletErrCode(e);
+  const text = String((e && (e.shortMessage||e.message)) || e || "unknown wallet error");
+  return ((code!==null && !Number.isNaN(code)) ? code+" " : "") + text.slice(0,160);
+}
+async function requestSwitchTestnet(){
+  await window.ethereum.request({method:"wallet_switchEthereumChain", params:[{chainId:CHAIN_HEX}]});
+}
+async function requestAddTestnet(){
+  await window.ethereum.request({method:"wallet_addEthereumChain", params:[{
+    chainId:CHAIN_HEX, chainName:"BNB Smart Chain Testnet",
+    nativeCurrency:{name:"tBNB",symbol:"tBNB",decimals:18},
+    rpcUrls:[RPC], blockExplorerUrls:[EXPLORER]}]});
+}
 async function ensureTestnet(){
   const L=t();
   if(!window.ethereum){ msg("liveMsg", L.noWalletApp, "err"); return false; }
   await refreshWallet();
   if(!wallet.account){ msg("liveMsg", L.needConnect, "err"); return false; }
   if(wallet.chainId === CHAIN_ID) return true;
-  msg("liveMsg", L.switchAsk + " (" + L.wrongChain(wallet.chainId) + ")", "err");
+  msg("liveMsg", L.switchAsk);
+  let lastErr = null;
   try{
-    await window.ethereum.request({method:"wallet_switchEthereumChain", params:[{chainId:CHAIN_HEX}]});
+    await requestSwitchTestnet();
   }catch(e){
-    if(e && e.code===4902){
-      try{
-        await window.ethereum.request({method:"wallet_addEthereumChain", params:[{
-          chainId:CHAIN_HEX, chainName:"BNB Smart Chain Testnet",
-          nativeCurrency:{name:"tBNB",symbol:"tBNB",decimals:18},
-          rpcUrls:[RPC], blockExplorerUrls:[EXPLORER]}]});
-      }catch(e2){ /* user declined */ }
+    lastErr = e;
+    if(walletErrCode(e)===4001){ msg("liveMsg", L.switchRejected, "err"); return false; }
+    /* Some wallets (incl. Trust) reject switching to a testnet that is not
+       added yet with a non-4902 code, so on any non-rejection switch error
+       ask to add BSC testnet, then switch again. Never mainnet 56. */
+    try{
+      await requestAddTestnet();
+      await refreshWallet();
+      if(wallet.chainId !== CHAIN_ID) await requestSwitchTestnet();
+    }catch(e2){
+      lastErr = e2;
+      if(walletErrCode(e2)===4001){ msg("liveMsg", L.switchRejected, "err"); return false; }
     }
   }
   await refreshWallet();
-  if(wallet.chainId !== CHAIN_ID){ msg("liveMsg", L.wrongChain(wallet.chainId), "err"); return false; }
+  if(wallet.chainId !== CHAIN_ID){
+    msg("liveMsg", lastErr ? L.switchFailed(walletErrDetail(lastErr)) : L.wrongChain(wallet.chainId), "err");
+    return false;
+  }
+  msg("liveMsg", L.connectedOk, "ok");
   return true;
 }
 el("connectBtn").onclick=async()=>{
@@ -899,13 +938,23 @@ el("connectBtn").onclick=async()=>{
     await window.ethereum.request({method:"eth_requestAccounts"});
     await refreshWallet();
     if(wallet.chainId !== CHAIN_ID) await ensureTestnet();
-    else msg("liveMsg","" );
+    else msg("liveMsg", L.connectedOk, "ok");
     renderWalletInfo(); renderLivePlan();
-  }catch(e){ msg("liveMsg", L.liveFail + (e.message||e), "err"); }
+  }catch(e){
+    if(walletErrCode(e)===4001) msg("liveMsg", L.connectRejected, "err");
+    else msg("liveMsg", L.liveFail + walletErrDetail(e), "err");
+  }
 };
 if(window.ethereum && window.ethereum.on){
-  window.ethereum.on("accountsChanged", refreshWallet);
-  window.ethereum.on("chainChanged", refreshWallet);
+  const onWalletChanged = async()=>{
+    await refreshWallet();
+    if(wallet.account && wallet.chainId!==CHAIN_ID)
+      msg("liveMsg", t().wrongChain(wallet.chainId), "err");
+    else if(wallet.account)
+      msg("liveMsg", t().connectedOk, "ok");
+  };
+  window.ethereum.on("accountsChanged", onWalletChanged);
+  window.ethereum.on("chainChanged", onWalletChanged);
 }
 
 el("createLiveBtn").onclick=async()=>{
