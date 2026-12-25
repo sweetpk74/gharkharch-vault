@@ -481,12 +481,22 @@ ru:{
 
 const SEED = [
   {purpose:"rent",amount:420,due:1,status:"confirmed",nick:"",addr:""},
-  {purpose:"rashan",amount:260,due:3,status:"confirmed",nick:"",addr:""},
+  {purpose:"rashan",amount:260,due:3,status:"planned",nick:"",addr:""},
   {purpose:"school",amount:140,due:5,status:"partial",nick:"",addr:""},
   {purpose:"medicine",amount:80,due:7,status:"planned",nick:"",addr:""},
   {purpose:"bills",amount:95,due:10,status:"planned",nick:"",addr:""},
   {purpose:"emergency",amount:150,due:15,status:"planned",nick:"",addr:""}
 ];
+const SEED_VERSION = 4; // demo default v4: 6 envelopes incl. Dawai, mixed statuses, total 1,145
+function isLegacyDemoDefault(env){
+  // Saved demo from an earlier build: same 5 seed envelopes, Dawai missing,
+  // no nicknames/addresses. Statuses may all be "confirmed" from tapping through.
+  if(!Array.isArray(env) || env.length!==5) return false;
+  return SEED.filter(e=>e.purpose!=="medicine").every(seed=>{
+    const e = env.find(x=>x.purpose===seed.purpose);
+    return e && e.amount===seed.amount && e.due===seed.due && !e.nick && !e.addr;
+  });
+}
 function cleanEnvelope(e){
   if(!e || !PURPOSE_KEYS.includes(e.purpose)) return null;
   return {purpose:e.purpose,
@@ -495,10 +505,14 @@ function cleanEnvelope(e){
     status:STATUS_KEYS.includes(e.status)?e.status:"planned",
     nick:String(e.nick||"").slice(0,30), addr:String(e.addr||"").trim().slice(0,42)};
 }
-let state;
+let state, migratedDemo = false;
 try{ state = JSON.parse(localStorage.getItem("gharkharch-vault-v2")||"null"); }catch(e){ state = null; }
 if(state && Array.isArray(state.envelopes)){
   state.envelopes = state.envelopes.map(cleanEnvelope).filter(Boolean).slice(0,6);
+  if(state.seedVersion!==SEED_VERSION && isLegacyDemoDefault(state.envelopes)){
+    state.envelopes = JSON.parse(JSON.stringify(SEED)); migratedDemo = true;
+  }
+  state.seedVersion = SEED_VERSION;
   if(!["en","ru"].includes(state.lang)) state.lang = "en";
   if(!["demo","live"].includes(state.mode)) state.mode = "demo";
   if(!["sender","ghar","public"].includes(state.role)) state.role = "sender";
@@ -506,11 +520,12 @@ if(state && Array.isArray(state.envelopes)){
   state.livePlanId = Math.max(0, Math.floor(Number(state.livePlanId)||0));
 }
 if(!state || !Array.isArray(state.envelopes) || !state.envelopes.length){
-  state = {lang:"en", mode:"demo", role:"sender", month:"January 2027",
+  state = {lang:"en", mode:"demo", role:"sender", month:"January 2027", seedVersion:SEED_VERSION,
            envelopes:JSON.parse(JSON.stringify(SEED)), livePlanId:0};
 }
 const revealedDemo = new Set(); // in-memory only: demo Ghar reveal per envelope index
 function save(){ try{ localStorage.setItem("gharkharch-vault-v2", JSON.stringify(state)); }catch(e){} }
+if(migratedDemo) save();
 function t(){ return I18N[state.lang] || I18N.en; }
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -601,7 +616,7 @@ function render(){
   });
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
     if(state.envelopes.length<=1){ msg("toolsMsg", t().minEnv, "err"); return; }
-    state.envelopes.splice(+b.dataset.remove,1); save(); render();
+    state.envelopes.splice(+b.dataset.remove,1); revealedDemo.clear(); save(); render();
   });
   document.querySelectorAll("[data-edit]").forEach(inp=>{
     inp.onchange=()=>{
@@ -679,6 +694,9 @@ el("addBtn").onclick=()=>{
 };
 el("resetBtn").onclick=()=>{
   state.envelopes = JSON.parse(JSON.stringify(SEED)); state.month = "January 2027";
+  state.seedVersion = SEED_VERSION; revealedDemo.clear();
+  el("purpose").value = "medicine"; el("amount").value = 80; el("due").value = 7;
+  el("nick").value = ""; el("addr").value = "";
   save(); render(); msg("toolsMsg", t().resetDone, "ok");
 };
 el("exportBtn").onclick=()=>{
