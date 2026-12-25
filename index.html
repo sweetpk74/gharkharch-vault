@@ -239,6 +239,7 @@
     <h2 id="liveTitle"></h2>
     <p class="sub" id="liveSub"></p>
     <div class="note" id="liveGuard"></div>
+    <div class="note" id="walletWarn"></div>
     <div class="actions">
       <button class="primary" id="connectBtn" type="button"></button>
       <button class="gold" id="createLiveBtn" type="button"></button>
@@ -262,6 +263,8 @@
       <li><span data-proof="deploy"></span> <code><a href="https://testnet.bscscan.com/tx/0xc96032615f6a3dce7541441ea71da73ebe6383ac5315870d803b89ea9e28d2d5" target="_blank" rel="noopener">0xc9603261…d2d5</a></code></li>
       <li><span data-proof="create"></span> <code><a href="https://testnet.bscscan.com/tx/0x976a99b0ce13b9e7dbd9d6412127c6306c26d3a5dea25d713d73ed03ca0efc20" target="_blank" rel="noopener">0x976a99b0…efc20</a></code></li>
       <li><span data-proof="confirm"></span> <code><a href="https://testnet.bscscan.com/tx/0x8aa1086a76c6498ee129eabd7c9adc16e4d982b8202adf79a451dd2731d7a9c6" target="_blank" rel="noopener">0x8aa1086a…a9c6</a></code></li>
+      <li><span data-proof="plan1create"></span> <code><a href="https://testnet.bscscan.com/tx/0xf7b8c7d2d8854879b8ce888616a9004b37b6320575587baf71af041d89b08915" target="_blank" rel="noopener">0xf7b8c7d2…8915</a></code></li>
+      <li><span data-proof="plan1confirm"></span> <code><a href="https://testnet.bscscan.com/tx/0x52855c1ea9f8ea17c64ca7a00c640fede89486e108e2c703170447bb8a489ced" target="_blank" rel="noopener">0x52855c1e…9ced</a></code></li>
     </ul>
     <p><small id="proofNote"></small></p>
   </section>
@@ -326,7 +329,7 @@ en:{
   monthSubGhar:"Amounts start sealed, like the real thing. Tap reveal on your envelope, then confirm what reached home. Demo note: anyone holding this phone can reveal — in live mode only the assigned wallet can decrypt.",
   monthSubPublic:"This is what anyone on the internet sees: purposes, due days and status — never amounts, never the monthly total.",
   statEnvelopes:"envelopes", statConfirmed:"confirmed", statTotal:"planned total (test units)",
-  statSealedTotal:"monthly total", sealedWord:"Sealed",
+  statSealedTotal:"Monthly total", sealedWord:"Sealed",
   due:d=>"Due day "+d, assignedTo:n=>"For: "+n, assigned:"Assigned to a family member",
   units:"test units", sealedAmount:"Sealed amount",
   st:{planned:"Planned",confirmed:"Confirmed — received",partial:"Partial — some received",notyet:"Not yet"},
@@ -360,6 +363,7 @@ en:{
   liveTitle:"Live on BSC testnet (chain 97) — real encrypted plan",
   liveSub:"Connect a wallet that holds testnet tBNB for gas. Create encrypts the envelope amounts above in your browser (Zama SDK), then sends one createPlan transaction. Family members connect their own wallet, decrypt only their envelope (EIP-712 permit), and confirm on-chain. Loading a plan needs no wallet.",
   liveGuard:"⛔ Safety guard: this page only works on BSC testnet (chain 97). If your wallet is on BSC mainnet (chain 56) or any other chain, live actions are refused and you will be asked to switch. Never approve a mainnet transaction from this page, and never enter a seed phrase or private key anywhere — this app never asks for them.",
+  walletWarn:"Wallet site warning? This is a new GitHub Pages demo, so some wallets flag unknown sites. Before approving, check the domain is sweetpk74.github.io, the network is BSC testnet (chain 97), the contract ends in a86a9eb and the value is 0. Never enter a seed phrase or private key, and never approve mainnet here.",
   connect:"🔗 Connect wallet (testnet)", createLive:"🔒 Encrypt + create live plan",
   planId:"Plan ID on-chain", loadPlan:"👀 Load plan (read-only)",
   walletNone:"No wallet connected. Demo mode and read-only plan loading still work.",
@@ -386,7 +390,7 @@ en:{
   unauthorized:"Your wallet did not authorize signing/sending from this browser, so nothing was sent and no funds moved. Tap “Connect wallet (testnet)”, approve this account, then retry once. If it still fails, open this same link in the Trust Wallet dApp browser and connect there. Never approve mainnet chain 56.",
   accountChanged:"The connected wallet account changed while the amounts were being encrypted, so nothing was sent. Connect the same account again and retry. No funds moved.",
   planSender:"Sender", planCreated:"Created", planTitle:id=>"Plan "+id+" on-chain", yourEnv:"Your envelope", notYours:"Not your envelope",
-  decryptBtn:"🔓 Decrypt my amount", decryptTotalBtn:"🔓 Decrypt monthly total (sender)",
+  decryptBtn:"🔓 Decrypt my amount", onlyAssigned:"🔒 Only the assigned wallet can decrypt this here", decryptTotalBtn:"🔓 Decrypt monthly total (sender)",
   decrypting:"Asking your wallet to sign the decrypt permit (EIP-712, no gas), then the Zama relayer/KMS decrypts…",
   decrypted:()=>"Your amount is shown on your envelope below.",
   totalDecrypted:()=>"Monthly total is shown above (only the sender can decrypt this).",
@@ -395,8 +399,8 @@ en:{
   confirmedLive:tx=>"✔ Confirmation recorded on-chain. Transaction: "+tx,
   handle:"Encrypted handle",
   proofTitle:"On-chain proof (live testnet, 25 Dec 2026)",
-  proofBody:"Real result, verifiable by anyone: GharKharchVault deployed on BSC testnet (chain 97); one 6-envelope encrypted plan created (plan 0); the assigned recipient decrypted only their own envelopes (45,000 and 12,000 test units, exact) and confirmed envelope 0 on-chain; the other recipient, a stranger, and the recipient trying the monthly total were all blocked (NOT_ENTITLED); the sender decrypted the encrypted total (120,000, exact); no plaintext amount appears in the transaction calldata or logs. Try it yourself above: Load plan 0 in read-only mode.",
-  proofLabels:{contract:"Contract:",deploy:"Deploy tx:",create:"Create-plan tx:",confirm:"Confirm tx:"},
+  proofBody:"Real result, verifiable by anyone: GharKharchVault deployed on BSC testnet (chain 97); one 6-envelope encrypted plan created (plan 0); the assigned recipient decrypted only their own envelopes (45,000 and 12,000 test units, exact) and confirmed envelope 0 on-chain; the other recipient, a stranger, and the recipient trying the monthly total were all blocked (NOT_ENTITLED); the sender decrypted the encrypted total (120,000, exact); no plaintext amount appears in the transaction calldata or logs. Phone-wallet end-to-end (plan 1, 25 Dec 2026): created from the owner's phone wallet on chain 97 with 2 envelopes (value 0, gas 0.000710358 tBNB); the Kiraya (rent) envelope assigned to that wallet decrypted to exactly 420 test units after an EIP-712 signature and was then confirmed on-chain (status Confirmed); the Rashan (groceries) envelope assigned to a different wallet and the monthly total stayed sealed. Try it yourself above: load plan 0 or plan 1 in read-only mode.",
+  proofLabels:{contract:"Contract:",deploy:"Deploy tx:",create:"Plan 0 create tx:",confirm:"Plan 0 confirm tx:",plan1create:"Plan 1 create tx (phone wallet):",plan1confirm:"Plan 1 Kiraya confirm tx:"},
   proofNote:"The demo at the top is simulation with sample data, separate from this proof. Live mode above talks to this same contract.",
   limitsTitle:"Honest limits",
   limits:[
@@ -426,7 +430,7 @@ ru:{
   monthSubGhar:"Raqam pehle band nazar aati hai, asal ki tarah. Apne lifafay par raqam dekho, phir confirm karo ke ghar kya pahuncha. Demo ki had: phone jis ke haath mein ho wo raqam dekh sakta hai — live mode mein sirf mutaliqa wallet khol sakta hai.",
   monthSubPublic:"Ye wo hai jo internet par har kisi ko nazar aata hai: maqsad, tareekh aur status — raqam kabhi nahi, mahine ka kul bhi nahi.",
   statEnvelopes:"lifafay", statConfirmed:"confirm ho gaye", statTotal:"kul plan (test units)",
-  statSealedTotal:"mahine ka kul", sealedWord:"Band hai",
+  statSealedTotal:"Mahine ka kul", sealedWord:"Band hai",
   due:d=>"Tareekh: mahine ki "+d, assignedTo:n=>"Kis ke liye: "+n, assigned:"Ghar ke fard ke naam",
   units:"test units", sealedAmount:"Band raqam",
   st:{planned:"Plan hai",confirmed:"Confirm — mil gaya",partial:"Adhoora mila — kuch kam",notyet:"Abhi nahi mila"},
@@ -460,6 +464,7 @@ ru:{
   liveTitle:"Live BSC testnet (chain 97) — asli band plan",
   liveSub:"Wo wallet connect karo jis mein gas ke liye testnet tBNB ho. Create karne par upar walay lifafon ki raqam aap ke browser mein band (Zama SDK) hoti hai, phir ek createPlan transaction jati hai. Ghar walay apna wallet connect karke sirf apna lifafa kholte hain (EIP-712 permit) aur chain par confirm karte hain. Plan load karne ke liye wallet nahi chahiye.",
   liveGuard:"⛔ Hifazat: ye page sirf BSC testnet (chain 97) par chalta hai. Wallet BSC mainnet (chain 56) ya kisi aur chain par ho to live kaam rok diya jayega aur switch karne ko kaha jayega. Is page se mainnet transaction kabhi approve mat karo, aur seed phrase ya private key kahin mat likho — ye app kabhi nahi mangti.",
+  walletWarn:"Wallet site warning de? Ye nayi GitHub Pages demo hai, kuch wallet anjaan site par warning dete hain. Approve karne se pehle check karo: domain sweetpk74.github.io ho, network BSC testnet (chain 97) ho, contract ke aakhir mein a86a9eb ho aur value 0 ho. Seed phrase ya private key kabhi mat likho, aur yahan mainnet kabhi approve mat karo.",
   connect:"🔗 Wallet connect karo (testnet)", createLive:"🔒 Raqam band karke live plan banao",
   planId:"Chain par plan number", loadPlan:"👀 Plan load karo (sirf dekhna)",
   walletNone:"Koi wallet connect nahi. Demo mode aur plan dekhna phir bhi chalta hai.",
@@ -486,7 +491,7 @@ ru:{
   unauthorized:"Wallet ne is browser se sign/send ki ijazat nahi di, is liye kuch bheja nahi gaya aur koi paisa nahi kata. “Wallet connect karo (testnet)” dabao, is account ko approve karo, phir ek dafa dobara try karo. Agar phir bhi na ho to yehi link Trust Wallet ke dApp browser mein khol kar wahan connect karo. Mainnet chain 56 kabhi approve mat karo.",
   accountChanged:"Raqam band hotay waqt connected wallet account badal gaya, is liye kuch bheja nahi gaya. Wahi account dobara connect karke try karo. Koi paisa nahi kata.",
   planSender:"Bhejne wala", planCreated:"Bana tha", planTitle:id=>"Chain par plan "+id, yourEnv:"Aap ka lifafa", notYours:"Ye aap ka lifafa nahi",
-  decryptBtn:"🔓 Meri raqam kholo", decryptTotalBtn:"🔓 Mahine ka kul kholo (bhejne wala)",
+  decryptBtn:"🔓 Meri raqam kholo", onlyAssigned:"🔒 Sirf mutaliqa wallet yahan khol sakta hai", decryptTotalBtn:"🔓 Mahine ka kul kholo (bhejne wala)",
   decrypting:"Wallet se decrypt permit par dastakhat (EIP-712, gas nahi), phir Zama relayer/KMS raqam kholega…",
   decrypted:()=>"Aap ki raqam neeche aap ke lifafay par dikhai de rahi hai.",
   totalDecrypted:()=>"Mahine ka kul upar dikhai de raha hai (sirf bhejne wala khol sakta hai).",
@@ -495,8 +500,8 @@ ru:{
   confirmedLive:tx=>"✔ Confirm chain par likh gaya. Transaction: "+tx,
   handle:"Band handle",
   proofTitle:"Chain par saboot (live testnet, 25 Dec 2026)",
-  proofBody:"Asli result, koi bhi check kar sakta hai: GharKharchVault BSC testnet (chain 97) par deploy hua; 6 lifafon ka band plan bana (plan 0); mutaliqa ghar walay ne sirf apne lifafay kholay (45,000 aur 12,000 test units, bilkul sahi) aur lifafa 0 chain par confirm kiya; doosra ghar wala, ek ajnabi, aur ghar walay ki mahine ka kul kholne ki koshish — teeno band milay (NOT_ENTITLED); bhejne walay ne band kul khola (120,000, bilkul sahi); transaction calldata ya logs mein saaf raqam kahin nahi hai. Khud try karo: upar Plan 0 load karo, sirf dekhne ke mode mein.",
-  proofLabels:{contract:"Contract:",deploy:"Deploy tx:",create:"Create-plan tx:",confirm:"Confirm tx:"},
+  proofBody:"Asli result, koi bhi check kar sakta hai: GharKharchVault BSC testnet (chain 97) par deploy hua; 6 lifafon ka band plan bana (plan 0); mutaliqa ghar walay ne sirf apne lifafay kholay (45,000 aur 12,000 test units, bilkul sahi) aur lifafa 0 chain par confirm kiya; doosra ghar wala, ek ajnabi, aur ghar walay ki mahine ka kul kholne ki koshish — teeno band milay (NOT_ENTITLED); bhejne walay ne band kul khola (120,000, bilkul sahi); transaction calldata ya logs mein saaf raqam kahin nahi hai. Phone-wallet end-to-end (plan 1, 25 Dec 2026): owner ke phone wallet se chain 97 par 2 lifafon ka plan bana (value 0, gas 0.000710358 tBNB); usi wallet ke naam Kiraya lifafa EIP-712 dastakhat ke baad bilkul 420 test units khula aur phir chain par confirm ho gaya (status Confirmed); doosre wallet ke naam Rashan lifafa aur Mahine ka kul band rahe. Khud try karo: upar Plan 0 ya Plan 1 load karo, sirf dekhne ke mode mein.",
+  proofLabels:{contract:"Contract:",deploy:"Deploy tx:",create:"Plan 0 banane ki tx:",confirm:"Plan 0 confirm tx:",plan1create:"Plan 1 banane ki tx (phone wallet):",plan1confirm:"Plan 1 Kiraya confirm tx:"},
   proofNote:"Upar wala demo namuna data wali simulation hai, is saboot se alag. Upar live mode isi contract se baat karta hai.",
   limitsTitle:"Saaf hudood",
   limits:[
@@ -689,7 +694,7 @@ function render(){
 
   /* live panel */
   el("liveTitle").textContent = L.liveTitle; el("liveSub").textContent = L.liveSub;
-  el("liveGuard").textContent = L.liveGuard;
+  el("liveGuard").textContent = L.liveGuard; el("walletWarn").textContent = L.walletWarn;
   el("connectBtn").textContent = L.connect; el("createLiveBtn").textContent = L.createLive;
   el("planIdLabel").textContent = L.planId; el("loadPlanBtn").textContent = L.loadPlan;
   if(document.activeElement !== el("planIdInput")) el("planIdInput").value = state.livePlanId ?? 0;
@@ -1113,15 +1118,15 @@ function renderLivePlan(){
         : '<p class="amount sealed">🔒 '+esc(L.sealedAmount)+"</p>")+
       '<span class="status '+STATUS_KEYS[e.status]+'">'+esc(L.st[STATUS_KEYS[e.status]])+"</span>"+
       "<p><small>"+esc(L.handle)+": <code>"+esc(shortAddr(e.handle))+"</code></small></p>";
-    if(mine || isSender){
+    if(mine){
       c += '<div class="actions">';
       if(!revealed[key]) c += '<button class="gold" data-decrypt="'+e.index+'" type="button">'+esc(L.decryptBtn)+"</button>";
-      if(mine){
-        c += '<button class="primary" data-liveconfirm="'+e.index+':1" type="button">'+esc(L.confirmBtn)+"</button>"+
-             '<button data-liveconfirm="'+e.index+':2" type="button">'+esc(L.partialBtn)+"</button>"+
-             '<button data-liveconfirm="'+e.index+':3" type="button">'+esc(L.notyetBtn)+"</button>";
-      }
+      c += '<button class="primary" data-liveconfirm="'+e.index+':1" type="button">'+esc(L.confirmBtn)+"</button>"+
+           '<button data-liveconfirm="'+e.index+':2" type="button">'+esc(L.partialBtn)+"</button>"+
+           '<button data-liveconfirm="'+e.index+':3" type="button">'+esc(L.notyetBtn)+"</button>";
       c += "</div>";
+    } else if(!revealed[key]){
+      c += '<div class="actions"><button class="ghost" type="button" disabled aria-disabled="true">'+esc(L.onlyAssigned)+"</button></div>";
     }
     return c + "</div>";
   }).join("");
@@ -1135,6 +1140,11 @@ function renderLivePlan(){
 async function decryptHandle(which){
   const L=t();
   if(!livePlan) return;
+  const me=(wallet.account||"").toLowerCase();
+  const entitled = which==="total"
+    ? (me && livePlan.sender.toLowerCase()===me)
+    : (me && livePlan.envelopes[which] && livePlan.envelopes[which].recipient.toLowerCase()===me);
+  if(!entitled){ msg("liveMsg", L.decryptDenied, "err"); return; }
   if(!(await ensureTestnet())) return;
   let lib;
   try{ lib = await loadLibs(); }

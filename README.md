@@ -38,7 +38,9 @@ feature here, it is the product.
 | Contract `GharKharchVault` | [`0x0e4d0cec1739ef9146ed0121bfc76add9a86a9eb`](https://testnet.bscscan.com/address/0x0e4d0cec1739ef9146ed0121bfc76add9a86a9eb) |
 | Deploy tx | [`0xc9603261…d2d5`](https://testnet.bscscan.com/tx/0xc96032615f6a3dce7541441ea71da73ebe6383ac5315870d803b89ea9e28d2d5) |
 | Create-plan tx (plan 0, 6 encrypted envelopes) | [`0x976a99b0…efc20`](https://testnet.bscscan.com/tx/0x976a99b0ce13b9e7dbd9d6412127c6306c26d3a5dea25d713d73ed03ca0efc20) |
-| Recipient confirm tx | [`0x8aa1086a…a9c6`](https://testnet.bscscan.com/tx/0x8aa1086a76c6498ee129eabd7c9adc16e4d982b8202adf79a451dd2731d7a9c6) |
+| Plan 0 recipient confirm tx | [`0x8aa1086a…a9c6`](https://testnet.bscscan.com/tx/0x8aa1086a76c6498ee129eabd7c9adc16e4d982b8202adf79a451dd2731d7a9c6) |
+| Plan 1 create tx (owner phone wallet, 2 envelopes) | [`0xf7b8c7d2…8915`](https://testnet.bscscan.com/tx/0xf7b8c7d2d8854879b8ce888616a9004b37b6320575587baf71af041d89b08915) |
+| Plan 1 Kiraya confirm tx | [`0x52855c1e…9ced`](https://testnet.bscscan.com/tx/0x52855c1ea9f8ea17c64ca7a00c640fede89486e108e2c703170447bb8a489ced) |
 
 The assigned recipient decrypted only their own envelopes (**45,000** and
 **12,000** test units, exact) via EIP-712 permit + Zama relayer/KMS and
@@ -46,6 +48,22 @@ confirmed on-chain; the other recipient, a stranger wallet, and the
 recipient trying the monthly total were all blocked (**NOT_ENTITLED**);
 the sender decrypted the encrypted total (**120,000**, exact); no
 plaintext amount appears in the create-plan calldata or logs.
+
+Phone-wallet end-to-end (plan 1, 25 Dec 2026, live demo v7:
+https://sweetpk74.github.io/gharkharch-vault/?v=7 ): the owner created a
+2-envelope plan from a phone wallet on chain 97 (sender
+`0xe54739017dd27833357ce0AA320Ab8eF4f138C4b`, value 0, gasUsed 710,358,
+fee 0.000710358 tBNB). On the phone, total, Kiraya (rent, due day 1,
+assigned to that wallet) and Rashan (groceries, due day 3, assigned to
+`0xeCC4EDe08d590c1529c1363b2beBF40F4B097412`) all showed sealed; Kiraya
+read "your envelope", Rashan "not your envelope". After an EIP-712
+UserDecrypt signature in the phone wallet, Kiraya decrypted to exactly
+**420 test units** while Rashan and the monthly total stayed sealed;
+Kiraya was then confirmed on-chain (`getEnvelope(1,0)` status Confirmed,
+`getEnvelope(1,1)` status Planned; confirm tx above derived from the
+`EnvelopeConfirmed` log and receipt-verified: success, value 0, nonce 1,
+chain 97). Sender-total decrypt for plan 1 (expected 680) is an optional
+later check, not yet claimed.
 
 ## How it works
 
@@ -122,8 +140,12 @@ wallet on **BSC testnet (chain 97)** with free faucet tBNB for gas, fill a
 recipient address on every envelope in the Sender view, then
 **Encrypt + create live plan**. Family members connect their own wallet,
 **Load plan** by ID, decrypt their envelope, confirm on-chain. Judges
-without a wallet: **Load plan 0** read-only and compare with the explorer
-links above.
+without a wallet: **Load plan 0 or plan 1** read-only and compare with
+the explorer links above. Wallet site warning? This is a new GitHub
+Pages demo, so some wallets flag unknown sites — before approving,
+check the domain is `sweetpk74.github.io`, the network is BSC testnet
+(chain 97), the contract ends in `a86a9eb` and the value is 0; never
+enter a seed phrase/private key or approve mainnet here.
 
 Tests (no gas, no deploy, no keys): the suite resolves its pinned deps
 (solc, viem, @fhevm/solidity) and the round-trip evidence JSON from a
@@ -180,11 +202,13 @@ tests/run-tests.mjs             43-check suite (compile/ACL/model/evidence/live-
 
 HackQuest registration done (GitHub `sweetpk74`, no fee/KYC/country/wallet
 asked). Contract deployed + round-trip PASS on BSC testnet 25 Dec 2026.
-Frontend phase 1 built and published 25 Dec 2026: public demo at
-https://sweetpk74.github.io/gharkharch-vault/ and code at
+Frontend built and published 25 Dec 2026: public demo v7 at
+https://sweetpk74.github.io/gharkharch-vault/?v=7 and code at
 https://github.com/sweetpk74/gharkharch-vault . Browser-wallet live
-end-to-end still to be exercised with the owner; X post and HackQuest
-submission are deliberate later steps by the project owner.
+end-to-end PASS on the owner's phone 25 Dec 2026 (plan 1 above: create,
+Kiraya decrypt 420, on-chain confirm; Rashan/total sealed). X post,
+video and HackQuest submission are deliberate later steps by the
+project owner.
 Deadline planning date: 15 Jan 2027 23:59 UTC (16 Jan 04:59 PKT);
 submit-ready target 13 Jan 2027. No win/prize guarantee; prize is cUSDT
 (confidential wrapped USDT), payout/KYC route still to confirm with
