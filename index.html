@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GharKharch Vault — Monthly family support in encrypted envelopes</title>
+<meta name="description" content="An overseas sender creates one month of household support as encrypted purpose envelopes on BSC testnet with Zama FHE. Family decrypts only their envelope; the public never sees amounts.">
+<style>
+  :root{
+    --teal:#0B3B39; --teal2:#10514D; --teal3:#17736B;
+    --marigold:#F2A81D; --marigold2:#FFC24D; --cream:#FFF7E8; --paper:#FFFDF7;
+    --ink:#17201E; --muted:#5C6B68; --line:#E7DCC4; --ok:#177245; --warn:#9A6206; --bad:#B3261E;
+    --shadow:0 10px 28px rgba(11,59,57,.14);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    background:var(--cream);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:hidden}
+  .wrap{max-width:920px;margin:0 auto;padding:0 16px;width:100%}
+  /* ---------- header / identity ---------- */
+  header{background:linear-gradient(150deg,var(--teal) 0%,var(--teal2) 70%,var(--teal3) 100%);
+    color:var(--cream);padding:26px 0 20px;border-bottom:6px solid var(--marigold);position:relative}
+  header:after{content:"";position:absolute;left:0;right:0;bottom:6px;border-bottom:2px dashed rgba(255,247,232,.55)}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .seal{flex:0 0 auto;width:62px;height:62px;border-radius:16px;background:var(--marigold);
+    display:grid;place-items:center;font-size:32px;box-shadow:var(--shadow);
+    border:2px dashed rgba(35,22,0,.45);outline:3px solid rgba(255,247,232,.35);outline-offset:-7px}
+  h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;letter-spacing:.2px;font-weight:850}
+  h1 .vault{color:var(--marigold2)}
+  .tag{margin:6px 0 0;color:#FFE1A8;font-size:clamp(16px,3.6vw,19px);max-width:640px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{border:1.5px solid rgba(255,247,232,.5);color:var(--cream);border-radius:999px;
+    padding:5px 12px;font-size:14px;font-weight:650;background:rgba(255,255,255,.08)}
+  .chip b{color:var(--marigold2)}
+  /* ---------- controls ---------- */
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  button{font:inherit;font-size:16px;min-height:52px;border-radius:14px;border:2px solid var(--teal);
+    background:#fff;color:var(--teal);padding:9px 18px;cursor:pointer;font-weight:700;
+    touch-action:manipulation;max-width:100%}
+  button:active{transform:translateY(1px)}
+  button.on{background:var(--marigold);border-color:var(--marigold);color:#231600}
+  button.primary{background:var(--teal);color:var(--cream)}
+  button.primary:hover{background:var(--teal2)}
+  button.gold{background:var(--marigold);border-color:var(--marigold);color:#231600}
+  button.ghost{border-color:var(--line);color:var(--muted)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  header button{border-color:rgba(255,247,232,.65);background:transparent;color:var(--cream)}
+  header button.on{background:var(--marigold);border-color:var(--marigold);color:#231600}
+  .seglabel{align-self:center;font-weight:700;color:#FFE1A8;margin-right:2px}
+  /* ---------- banner / panels ---------- */
+  .banner{border-radius:16px;padding:14px 16px;margin:18px 0;font-weight:650;box-shadow:var(--shadow)}
+  .banner.demo{background:#FFF3D6;border:2px dashed var(--marigold)}
+  .banner.live{background:#E4F2EA;border:2px solid var(--ok)}
+  .banner .big{font-size:19px;font-weight:850;letter-spacing:.4px}
+  section{margin:24px 0}
+  h2{color:var(--teal);margin:0 0 6px;font-size:clamp(21px,5vw,27px);line-height:1.2}
+  h3{color:var(--teal);margin:16px 0 6px;font-size:18px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .panel{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+  .summary{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+  .stat{flex:1 1 140px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+  .stat .n{font-size:26px;font-weight:850;color:var(--teal);overflow-wrap:anywhere}
+  .stat .l{color:var(--muted);font-size:14px;font-weight:650}
+  /* ---------- envelope cards ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  @media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .card{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:18px;
+    position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .card:before{content:"";position:absolute;inset:7px;border:1.5px dashed #EAD9AE;border-radius:13px;pointer-events:none}
+  .flap{position:absolute;top:0;left:0;right:0;height:26px;
+    background:linear-gradient(180deg,rgba(242,168,29,.35),rgba(242,168,29,0));
+    clip-path:polygon(0 0,100% 0,50% 100%)}
+  .card .inner{position:relative;z-index:1;padding-top:8px}
+  .purpose{font-size:21px;font-weight:800;margin:0;color:var(--teal)}
+  .purpose .ico{margin-right:8px}
+  .meta{color:var(--muted);margin:4px 0 8px;overflow-wrap:anywhere}
+  .amount{font-size:30px;font-weight:850;color:var(--teal);margin:6px 0;overflow-wrap:anywhere}
+  .amount small{font-size:15px;color:var(--muted);font-weight:650}
+  .sealed{color:var(--warn)}
+  .status{display:inline-block;padding:4px 12px;border-radius:999px;background:#E8F3EE;color:var(--ok);
+    font-weight:750;font-size:14px}
+  .status.partial{background:#FFF0CF;color:var(--warn)}
+  .status.planned{background:#ECEAE2;color:var(--muted)}
+  .status.notyet{background:#FBE7E5;color:var(--bad)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;position:relative;z-index:1}
+  .actions button{flex:1 1 auto}
+  /* ---------- forms ---------- */
+  label{font-weight:700;display:block;margin:12px 0 5px;color:var(--teal)}
+  input,select,textarea{font:inherit;font-size:16px;min-height:52px;border:1.5px solid #CBBD97;
+    border-radius:12px;padding:10px 12px;width:100%;background:#fff;color:var(--ink);max-width:100%}
+  textarea{min-height:96px;resize:vertical}
+  .row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  @media(min-width:700px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}.row2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .check{display:flex;gap:10px;align-items:center;font-weight:650;margin:8px 0;color:var(--ink)}
+  .check input{width:26px;height:26px;min-height:26px;flex:0 0 auto;accent-color:var(--teal)}
+  small{color:var(--muted)}
+  .note{background:#FFF3D6;border:1.5px dashed var(--marigold);border-radius:12px;padding:10px 12px;margin:12px 0}
+  .err{background:#FBE7E5;border:1.5px solid var(--bad);color:#6E130E;border-radius:12px;padding:10px 12px;margin:12px 0;overflow-wrap:anywhere}
+  .okbox{background:#E4F2EA;border:1.5px solid var(--ok);border-radius:12px;padding:10px 12px;margin:12px 0;overflow-wrap:anywhere}
+  code{background:#F1EAD6;padding:2px 7px;border-radius:7px;overflow-wrap:anywhere;word-break:break-all;font-size:14px}
+  a{color:var(--teal2);font-weight:700;overflow-wrap:anywhere}
+  .proof li{margin:7px 0}
+  .liveenv{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:var(--paper)}
+  .liveenv .purpose{font-size:19px}
+  footer{padding:26px 0 44px;color:var(--muted)}
+  .hidden{display:none!important}
+  /* ---------- receipt print ---------- */
+  #receiptPrint{display:none}
+  @media print{
+    body>*{display:none!important}
+    #receiptPrint{display:block!important;color:#000;padding:24px;font-family:Georgia,serif}
+    #receiptPrint h2{color:#000}
+    #receiptPrint table{border-collapse:collapse;width:100%}
+    #receiptPrint td{border:1px solid #999;padding:8px}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">
+    <div class="seal" aria-hidden="true">✉️</div>
+    <div>
+      <h1>GharKharch <span class="vault">Vault</span></h1>
+      <p class="tag" id="tagline"></p>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="bar" role="group" aria-label="Language">
+    <span class="seglabel" id="langLabel"></span>
+    <button id="langEn" type="button">English</button>
+    <button id="langRu" type="button">Roman Urdu</button>
+  </div>
+  <div class="bar" role="group" aria-label="Mode">
+    <span class="seglabel" id="modeLabel"></span>
+    <button id="modeDemo" type="button"></button>
+    <button id="modeLive" type="button"></button>
+  </div>
+  <div class="bar" role="group" aria-label="Role">
+    <span class="seglabel" id="roleLabel"></span>
+    <button id="roleSender" type="button"></button>
+    <button id="roleGhar" type="button"></button>
+    <button id="rolePublic" type="button"></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="banner demo" id="modeBanner"></div>
+
+  <section aria-labelledby="monthTitle">
+    <h2 id="monthTitle"></h2>
+    <p class="sub" id="monthSub"></p>
+    <div class="summary" id="summary"></div>
+    <div class="grid" id="envelopes"></div>
+  </section>
+
+  <section class="panel" id="senderPanel">
+    <h2 id="toolsTitle"></h2>
+    <p class="sub" id="toolsSub"></p>
+    <div class="row row2">
+      <div><label id="monthLabel" for="monthInput"></label><input id="monthInput" type="text" maxlength="40"></div>
+      <div><label id="purposeLabel" for="purpose"></label>
+        <select id="purpose">
+          <option value="rent"></option><option value="rashan"></option><option value="school"></option>
+          <option value="medicine"></option><option value="bills"></option><option value="emergency"></option>
+        </select></div>
+      <div><label id="amountLabel" for="amount"></label><input id="amount" type="number" min="1" step="1" value="150" inputmode="numeric"></div>
+      <div><label id="dueLabel" for="due"></label><input id="due" type="number" min="1" max="28" value="5" inputmode="numeric"></div>
+      <div><label id="nickLabel" for="nick"></label><input id="nick" type="text" maxlength="30"></div>
+      <div><label id="addrLabel" for="addr"></label><input id="addr" type="text" placeholder="0x…" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="addBtn" type="button"></button>
+      <button id="exportBtn" type="button"></button>
+      <button id="importBtn" type="button"></button>
+      <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+      <button id="resetBtn" type="button"></button>
+    </div>
+    <div class="actions">
+      <button id="copyFamilyBtn" type="button"></button>
+      <button id="copyPublicBtn" type="button"></button>
+    </div>
+    <p><small id="copyNote"></small></p>
+    <div id="toolsMsg"></div>
+
+    <h3 id="receiptTitle"></h3>
+    <p class="sub" id="receiptSub"></p>
+    <label id="receiptEnvLabel" for="receiptEnv"></label>
+    <select id="receiptEnv"></select>
+    <div id="receiptFields"></div>
+    <div class="actions">
+      <button class="gold" id="receiptBtn" type="button"></button>
+      <button id="receiptPrintBtn" type="button"></button>
+      <button id="receiptVerifyBtn" type="button"></button>
+      <input id="receiptFile" type="file" accept="application/json,.json" class="hidden">
+    </div>
+    <div id="receiptMsg"></div>
+  </section>
+
+  <section class="panel" id="livePanel">
+    <h2 id="liveTitle"></h2>
+    <p class="sub" id="liveSub"></p>
+    <div class="note" id="liveGuard"></div>
+    <div class="actions">
+      <button class="primary" id="connectBtn" type="button"></button>
+      <button class="gold" id="createLiveBtn" type="button"></button>
+    </div>
+    <p id="walletInfo"></p>
+    <div class="row row2">
+      <div><label id="planIdLabel" for="planIdInput"></label>
+        <input id="planIdInput" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+      <div><label aria-hidden="true">&nbsp;</label>
+        <button id="loadPlanBtn" type="button" style="width:100%"></button></div>
+    </div>
+    <div id="liveMsg"></div>
+    <div id="livePlan"></div>
+  </section>
+
+  <section class="panel proof">
+    <h2 id="proofTitle"></h2>
+    <p id="proofBody"></p>
+    <ul>
+      <li><span data-proof="contract"></span> <code><a href="https://testnet.bscscan.com/address/0x0e4d0cec1739ef9146ed0121bfc76add9a86a9eb" target="_blank" rel="noopener">0x0e4d0cec1739ef9146ed0121bfc76add9a86a9eb</a></code></li>
+      <li><span data-proof="deploy"></span> <code><a href="https://testnet.bscscan.com/tx/0xc96032615f6a3dce7541441ea71da73ebe6383ac5315870d803b89ea9e28d2d5" target="_blank" rel="noopener">0xc9603261…d2d5</a></code></li>
+      <li><span data-proof="create"></span> <code><a href="https://testnet.bscscan.com/tx/0x976a99b0ce13b9e7dbd9d6412127c6306c26d3a5dea25d713d73ed03ca0efc20" target="_blank" rel="noopener">0x976a99b0…efc20</a></code></li>
+      <li><span data-proof="confirm"></span> <code><a href="https://testnet.bscscan.com/tx/0x8aa1086a76c6498ee129eabd7c9adc16e4d982b8202adf79a451dd2731d7a9c6" target="_blank" rel="noopener">0x8aa1086a…a9c6</a></code></li>
+    </ul>
+    <p><small id="proofNote"></small></p>
+  </section>
+
+  <section class="panel">
+    <h2 id="limitsTitle"></h2>
+    <ul id="limitsList"></ul>
+  </section>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+<div id="receiptPrint"></div>
+
+<script>
+"use strict";
+/* ================= GharKharch Vault — demo + live testnet (chain 97) =================
+   Demo mode: local simulation, clearly labelled, no wallet, no chain calls.
+   Live mode: EIP-1193 wallet guarded to BSC testnet chain 97 only; amounts are
+   encrypted in the browser with the pinned Zama SDK (lazy-loaded from CDN)
+   before createPlan. No private keys in this page, ever. Mainnet (56) is
+   refused. Test value only — this does not move real money. */
+const CONTRACT = "0x0e4d0cec1739ef9146ed0121bfc76add9a86a9eb";
+const CHAIN_ID = 97, CHAIN_HEX = "0x61";
+const RPC = "https://bsc-testnet.bnbchain.org";
+const EXPLORER = "https://testnet.bscscan.com";
+const PURPOSE_KEYS = ["rent","rashan","school","medicine","bills","emergency"];
+const PURPOSE_ICON = {rent:"🏠",rashan:"🛒",school:"🎒",medicine:"💊",bills:"🧾",emergency:"🆘"};
+const STATUS_KEYS = ["planned","confirmed","partial","notyet"]; // on-chain enum order
+const ABI = [
+  {type:"function",name:"createPlan",stateMutability:"nonpayable",
+   inputs:[{name:"monthKey",type:"bytes32"},{name:"recipients",type:"address[]"},
+     {name:"purposeCodes",type:"uint8[]"},{name:"dueDays",type:"uint8[]"},
+     {name:"encryptedAmounts",type:"bytes32[]"},{name:"inputProof",type:"bytes"}],
+   outputs:[{name:"planId",type:"uint256"}]},
+  {type:"function",name:"confirmEnvelope",stateMutability:"nonpayable",
+   inputs:[{name:"planId",type:"uint256"},{name:"index",type:"uint256"},{name:"status",type:"uint8"}],outputs:[]},
+  {type:"function",name:"planCount",stateMutability:"view",inputs:[],outputs:[{name:"",type:"uint256"}]},
+  {type:"function",name:"getPlan",stateMutability:"view",inputs:[{name:"planId",type:"uint256"}],
+   outputs:[{name:"sender",type:"address"},{name:"monthKey",type:"bytes32"},{name:"createdAt",type:"uint64"},
+     {name:"total",type:"bytes32"},{name:"envelopeCount",type:"uint256"}]},
+  {type:"function",name:"getEnvelope",stateMutability:"view",
+   inputs:[{name:"planId",type:"uint256"},{name:"index",type:"uint256"}],
+   outputs:[{name:"recipient",type:"address"},{name:"purposeCode",type:"uint8"},{name:"dueDay",type:"uint8"},
+     {name:"status",type:"uint8"},{name:"amount",type:"bytes32"}]}
+];
+
+const I18N = {
+en:{
+  tagline:"Monthly family support in encrypted envelopes — the chain sees the plan happened, never the amounts.",
+  chips:["<b>6</b> purpose envelopes","Amounts <b>encrypted</b> (Zama FHE)","Family decrypts <b>only their own</b>","BSC testnet · chain <b>97</b>"],
+  lang:"Language", mode:"Mode", role:"View as",
+  demoMode:"Demo (no wallet)", liveMode:"Live testnet",
+  sender:"Sender (abroad)", ghar:"Ghar (family)", pub:"Public view",
+  bannerDemo:"<span class='big'>DEMO MODE</span> — sample family, sample amounts, saved only in this browser. Nothing here is on-chain and no wallet is needed. Switch to Live testnet, or check the real on-chain proof below. Test value only, no real money.",
+  bannerLive:"<span class='big'>LIVE TESTNET MODE</span> — BSC testnet chain 97 only, test value only. Amounts are encrypted in your browser with the Zama SDK before any transaction. Mainnet (chain 56) is refused; never send real funds here.",
+  monthOf:m=>m+" plan",
+  monthSubSender:"Edit amounts, due days, family nickname and (for live mode) each recipient wallet address. Changes save in this browser.",
+  monthSubGhar:"Big buttons, one job: open your envelope, then confirm what reached home. Other envelopes stay sealed.",
+  monthSubPublic:"This is what anyone on the internet sees: purposes, due days and status — never amounts, never the monthly total.",
+  statEnvelopes:"envelopes", statConfirmed:"confirmed", statTotal:"planned total (test units)",
+  statSealedTotal:"monthly total", sealedWord:"Sealed",
+  due:d=>"Due day "+d, assignedTo:n=>"For: "+n, assigned:"Assigned to a family member",
+  units:"test units", sealedAmount:"Sealed amount",
+  st:{planned:"Planned",confirmed:"Confirmed — received",partial:"Partial — some received",notyet:"Not yet"},
+  confirmBtn:"✅ Received — confirm", partialBtn:"Partial", notyetBtn:"Not yet",
+  editAmount:"Amount", editDue:"Due day", editNick:"Family nickname (local only)", editAddr:"Recipient wallet (live mode)",
+  remove:"Remove",
+  toolsTitle:"Sender tools — hisaab, sharing, receipt",
+  toolsSub:"Export/import keeps the plan in a file you control. Nothing is uploaded anywhere.",
+  monthLabel:"Month label", purpose:"Purpose", amount:"Amount (test units)", dueDay:"Due day (1–28)",
+  nick:"Family nickname (local only)", addr:"Recipient wallet address (needed for live mode)",
+  add:"＋ Add envelope", exp:"⬇ Export hisaab (JSON)", imp:"⬆ Import hisaab",
+  reset:"↺ Reset demo", copyFamily:"📋 Copy family summary", copyPublic:"📋 Copy public summary (no amounts)",
+  copyNote:"Family summary includes amounts — send it only to family. Public summary has no amounts and is safe to share anywhere. You send the message yourself; this app sends nothing.",
+  copied:"Copied. Paste it in WhatsApp or anywhere you like.",
+  copyFail:"Copy failed in this browser. Long-press the text box that appears and copy manually.",
+  maxEnv:"A plan holds at most 6 envelopes — one per purpose. Remove one first.",
+  minEnv:"Keep at least 1 envelope in the plan.",
+  imported:"Hisaab imported and saved in this browser.",
+  importBad:"That file is not a valid GharKharch hisaab. Nothing was changed.",
+  resetDone:"Demo reset to the sample January family.",
+  receiptTitle:"Selective receipt — reveal only what you choose",
+  receiptSub:"Pick one envelope and the fields to reveal. The app makes a salted SHA-256 commitment plus a reveal file: anyone can check the revealed fields match the commitment, without seeing the fields you kept hidden. This proves the reveal matches what you committed — the on-chain amount proof itself is the recipient decrypting their envelope.",
+  receiptEnv:"Envelope", receiptFields:{purpose:"Purpose",amount:"Amount",due:"Due day",status:"Status",month:"Month"},
+  receiptBtn:"⬇ Make receipt (reveal file)", receiptPrint:"🖨 Print receipt", receiptVerify:"✔ Verify a reveal file",
+  receiptNone:"Choose at least one field to reveal.",
+  receiptDone:c=>"Receipt made. Commitment: "+c,
+  receiptOk:"✔ Verified — the revealed fields match the commitment exactly.",
+  receiptBad:"✖ Does not match — this reveal file was changed or is not a GharKharch receipt.",
+  liveTitle:"Live on BSC testnet (chain 97) — real encrypted plan",
+  liveSub:"Connect a wallet that holds testnet tBNB for gas. Create encrypts the envelope amounts above in your browser (Zama SDK), then sends one createPlan transaction. Family members connect their own wallet, decrypt only their envelope (EIP-712 permit), and confirm on-chain. Loading a plan needs no wallet.",
+  liveGuard:"⛔ Safety guard: this page only works on BSC testnet (chain 97). If your wallet is on BSC mainnet (chain 56) or any other chain, live actions are refused and you will be asked to switch. Never approve a mainnet transaction from this page, and never enter a seed phrase or private key anywhere — this app never asks for them.",
+  connect:"🔗 Connect wallet (testnet)", createLive:"🔒 Encrypt + create live plan",
+  planId:"Plan ID on-chain", loadPlan:"👀 Load plan (read-only)",
+  walletNone:"No wallet connected. Demo mode and read-only plan loading still work.",
+  walletOn:(a,c)=>"Connected: "+a+" · chain "+c+(c===97?" (BSC testnet ✔)":" — WRONG CHAIN, live actions refused"),
+  noWalletApp:"No wallet found in this browser. Install a wallet app/extension (for example MetaMask), add BSC testnet (chain 97), get free tBNB from a faucet, then come back. Demo mode needs none of this.",
+  wrongChain:c=>"Your wallet is on chain "+c+", not BSC testnet (97). Live action refused — no transaction was sent. Switch network in your wallet and try again. If it shows 56, that is BSC mainnet with real funds: do not use it here.",
+  switchAsk:"Asking your wallet to switch to BSC testnet (chain 97)… approve in the wallet if you agree.",
+  needConnect:"Connect your wallet first (testnet chain 97).",
+  needAddrs:"Live mode needs a valid recipient wallet address (0x… 40 hex) on every envelope. Fill them in the Sender view — demo nicknames are not addresses.",
+  needAmounts:"Every envelope amount must be a whole number above 0 for live mode.",
+  encrypting:"Encrypting amounts in your browser with the Zama SDK… this can take up to a minute. Keep this tab open.",
+  sending:"Encrypted. Now approve the createPlan transaction in your wallet (testnet tBNB gas only).",
+  waiting:"Transaction sent, waiting for testnet confirmation…",
+  created:(id,tx)=>"✔ Live plan created: plan ID "+id+". Transaction: "+tx,
+  loading:"Loading plan from BSC testnet…",
+  loaded:id=>"Plan "+id+" loaded from chain. Amounts below are encrypted handles until the assigned wallet decrypts them.",
+  loadFail:"Could not load that plan. Check the plan ID and your internet, then try again.",
+  sdkFail:"The Zama SDK could not load from its CDN, so live encrypt/decrypt is unavailable right now. Demo mode and the on-chain proof below still work. Detail: ",
+  liveFail:"Live action failed. No amounts were revealed. Detail: ",
+  planSender:"Sender", planCreated:"Created", yourEnv:"Your envelope", notYours:"Not your envelope",
+  decryptBtn:"🔓 Decrypt my amount", decryptTotalBtn:"🔓 Decrypt monthly total (sender)",
+  decrypting:"Asking your wallet to sign the decrypt permit (EIP-712, no gas), then the Zama relayer/KMS decrypts…",
+  decrypted:v=>"Your amount: "+v+" test units",
+  totalDecrypted:v=>"Monthly total: "+v+" test units (only the sender can decrypt this)",
+  decryptDenied:"Decryption denied (NOT_ENTITLED) — this wallet is not assigned to that envelope. That is the privacy working as designed.",
+  confirmLive:"Confirm on-chain", confirming:"Approve the confirm transaction in your wallet (testnet gas only)…",
+  confirmedLive:tx=>"✔ Confirmation recorded on-chain. Transaction: "+tx,
+  handle:"Encrypted handle",
+  proofTitle:"On-chain proof (live testnet, 25 Dec 2026)",
+  proofBody:"Real result, verifiable by anyone: GharKharchVault deployed on BSC testnet (chain 97); one 6-envelope encrypted plan created (plan 0); the assigned recipient decrypted only their own envelopes (45,000 and 12,000 test units, exact) and confirmed envelope 0 on-chain; the other recipient, a stranger, and the recipient trying the monthly total were all blocked (NOT_ENTITLED); the sender decrypted the encrypted total (120,000, exact); no plaintext amount appears in the transaction calldata or logs. Try it yourself above: Load plan 0 in read-only mode.",
+  proofLabels:{contract:"Contract:",deploy:"Deploy tx:",create:"Create-plan tx:",confirm:"Confirm tx:"},
+  proofNote:"The demo at the top is simulation with sample data, separate from this proof. Live mode above talks to this same contract.",
+  limitsTitle:"Honest limits",
+  limits:[
+    "Amounts and the monthly total are encrypted; wallet addresses, timing, envelope count, purpose codes, due days and confirmation status are public. FHE hides amounts, not identities or habits.",
+    "Testnet demo with mock/test value. It does not send real remittances, hold custody, or exchange currency, and it is not a money-transmission service. A mainnet version would need legal/KYC review.",
+    "Family confirmation is an on-chain status set by the assigned wallet; it does not by itself prove cash changed hands off-chain.",
+    "Decryption needs the assigned wallet's EIP-712 signature plus the Zama relayer/KMS. If they are down, amounts stay sealed until they return — demo mode and explorer proof still work.",
+    "ACL grants on an encrypted handle should be assumed permanent; that is why the selective receipt above is off-chain and reveals only chosen fields.",
+    "Nicknames, month label text and demo amounts stay in this browser (localStorage / your export file). Only encrypted amounts and public plan fields go on-chain in live mode."],
+  foot:"GharKharch Vault — built for the BNB Privacy Hackathon, Zama track (confidential onchain finance on BSC testnet). AI-assisted build, disclosed in the submission. No account, no signup, no real money.",
+  purposes:{rent:"Rent",rashan:"Rashan (groceries)",school:"School fees",medicine:"Medicine",bills:"Bills (electricity/gas)",emergency:"Emergency"},
+  waFamily:(m,lines,total)=>"GharKharch Vault — "+m+" plan (family hisaab, amounts included)\n"+lines.join("\n")+"\nPlanned total: "+total+" test units",
+  waPublic:(m,lines)=>"GharKharch Vault — "+m+" plan (public summary, amounts sealed on-chain)\n"+lines.join("\n")+"\nAmounts are encrypted; only the assigned family member can decrypt their envelope."
+},
+ru:{
+  tagline:"Har mahina ghar ka kharch, amount sirf ghar ko pata. Chain ko plan nazar aata hai, raqam nahi.",
+  chips:["<b>6</b> maqsad walay lifafay","Raqam <b>band (encrypted)</b> — Zama FHE","Ghar wala sirf <b>apna lifafa</b> kholta hai","BSC testnet · chain <b>97</b>"],
+  lang:"Zuban", mode:"Mode", role:"Kis ki nazar se",
+  demoMode:"Demo (wallet nahi)", liveMode:"Live testnet",
+  sender:"Bhejne wala (bahir)", ghar:"Ghar wale", pub:"Aam aadmi ki nazar",
+  bannerDemo:"<span class='big'>DEMO MODE</span> — namuna family, namuna raqam, sirf is browser mein save hai. Yahan kuch bhi chain par nahi hai aur wallet ki zaroorat nahi. Live testnet par jao, ya neeche asli chain wala saboot dekho. Sirf test value hai, asli paisa nahi.",
+  bannerLive:"<span class='big'>LIVE TESTNET MODE</span> — sirf BSC testnet chain 97, sirf test value. Raqam transaction se pehle aap ke browser mein Zama SDK se band hoti hai. Mainnet (chain 56) qabool nahi; yahan asli paisa kabhi mat bhejo.",
+  monthOf:m=>m+" ka plan",
+  monthSubSender:"Raqam, tareekh, ghar walay ka naam aur (live mode ke liye) har lifafay ka wallet address badal sakte ho. Tabdeeli is browser mein save ho jati hai.",
+  monthSubGhar:"Baray button, ek hi kaam: apna lifafa kholo, phir confirm karo ke ghar kya pahuncha. Baaki lifafay band rahenge.",
+  monthSubPublic:"Ye wo hai jo internet par har kisi ko nazar aata hai: maqsad, tareekh aur status — raqam kabhi nahi, mahine ka kul bhi nahi.",
+  statEnvelopes:"lifafay", statConfirmed:"confirm ho gaye", statTotal:"kul plan (test units)",
+  statSealedTotal:"mahine ka kul", sealedWord:"Band hai",
+  due:d=>"Tareekh: mahine ki "+d, assignedTo:n=>"Kis ke liye: "+n, assigned:"Ghar ke fard ke naam",
+  units:"test units", sealedAmount:"Band raqam",
+  st:{planned:"Plan hai",confirmed:"Confirm — mil gaya",partial:"Kuch mila",notyet:"Abhi nahi mila"},
+  confirmBtn:"✅ Mil gaya — confirm karo", partialBtn:"Kuch mila", notyetBtn:"Abhi nahi",
+  editAmount:"Raqam", editDue:"Tareekh", editNick:"Ghar walay ka naam (sirf yahan)", editAddr:"Wallet address (live mode)",
+  remove:"Hatao",
+  toolsTitle:"Bhejne walay ke tools — hisaab, share, receipt",
+  toolsSub:"Export/import se plan aap ki apni file mein rehta hai. Kuch bhi kahin upload nahi hota.",
+  monthLabel:"Mahine ka naam", purpose:"Maqsad", amount:"Raqam (test units)", dueDay:"Tareekh (1–28)",
+  nick:"Ghar walay ka naam (sirf is browser mein)", addr:"Wallet address (live mode ke liye lazmi)",
+  add:"＋ Lifafa shamil karo", exp:"⬇ Hisaab export karo (JSON)", imp:"⬆ Hisaab import karo",
+  reset:"↺ Demo dobara shuru karo", copyFamily:"📋 Family summary copy karo", copyPublic:"📋 Public summary copy karo (raqam nahi)",
+  copyNote:"Family summary mein raqam shamil hai — sirf ghar walon ko bhejo. Public summary mein raqam nahi, kahin bhi share kar sakte ho. Message aap khud bhejte ho; ye app kuch nahi bhejti.",
+  copied:"Copy ho gaya. WhatsApp ya jahan chaho paste kar do.",
+  copyFail:"Is browser mein copy nahi hua. Jo text box aaye use long-press karke khud copy kar lo.",
+  maxEnv:"Ek plan mein zyada se zyada 6 lifafay hote hain — har maqsad ka ek. Pehle ek hatao.",
+  minEnv:"Plan mein kam az kam 1 lifafa rakho.",
+  imported:"Hisaab import ho gaya aur is browser mein save hai.",
+  importBad:"Ye file sahi GharKharch hisaab nahi hai. Kuch tabdeel nahi hua.",
+  resetDone:"Demo namuna January family par wapas aa gaya.",
+  receiptTitle:"Selective receipt — sirf wohi dikhao jo chaho",
+  receiptSub:"Ek lifafa chuno aur wo fields jo dikhane hain. App salted SHA-256 commitment aur reveal file banati hai: koi bhi check kar sakta hai ke dikhaye gaye fields commitment se milte hain, baghair chhupaye fields dekhe. Ye saboot hai ke reveal wohi hai jo commit kiya tha — chain par raqam ka asal saboot ghar walay ka apna lifafa kholna hai.",
+  receiptEnv:"Lifafa", receiptFields:{purpose:"Maqsad",amount:"Raqam",due:"Tareekh",status:"Status",month:"Mahina"},
+  receiptBtn:"⬇ Receipt banao (reveal file)", receiptPrint:"🖨 Receipt print karo", receiptVerify:"✔ Reveal file check karo",
+  receiptNone:"Dikhane ke liye kam az kam ek field chuno.",
+  receiptDone:c=>"Receipt ban gaya. Commitment: "+c,
+  receiptOk:"✔ Check pass — dikhaye gaye fields commitment se bilkul milte hain.",
+  receiptBad:"✖ Match nahi hua — ye reveal file badli gayi hai ya GharKharch receipt nahi hai.",
+  liveTitle:"Live BSC testnet (chain 97) — asli band plan",
+  liveSub:"Wo wallet connect karo jis mein gas ke liye testnet tBNB ho. Create karne par upar walay lifafon ki raqam aap ke browser mein band (Zama SDK) hoti hai, phir ek createPlan transaction jati hai. Ghar walay apna wallet connect karke sirf apna lifafa kholte hain (EIP-712 permit) aur chain par confirm karte hain. Plan load karne ke liye wallet nahi chahiye.",
+  liveGuard:"⛔ Hifazat: ye page sirf BSC testnet (chain 97) par chalta hai. Wallet BSC mainnet (chain 56) ya kisi aur chain par ho to live kaam rok diya jayega aur switch karne ko kaha jayega. Is page se mainnet transaction kabhi approve mat karo, aur seed phrase ya private key kahin mat likho — ye app kabhi nahi mangti.",
+  connect:"🔗 Wallet connect karo (testnet)", createLive:"🔒 Raqam band karke live plan banao",
+  planId:"Chain par Plan ID", loadPlan:"👀 Plan load karo (sirf dekhna)",
+  walletNone:"Koi wallet connect nahi. Demo mode aur plan dekhna phir bhi chalta hai.",
+  walletOn:(a,c)=>"Connect hai: "+a+" · chain "+c+(c===97?" (BSC testnet ✔)":" — GALAT CHAIN, live kaam roka jayega"),
+  noWalletApp:"Is browser mein wallet nahi mila. Wallet app/extension lagao (masalan MetaMask), BSC testnet (chain 97) add karo, faucet se muft tBNB lo, phir wapas aao. Demo mode mein in mein se kuch nahi chahiye.",
+  wrongChain:c=>"Aap ka wallet chain "+c+" par hai, BSC testnet (97) par nahi. Live kaam rok diya — koi transaction nahi gayi. Wallet mein network badal kar dobara try karo. Agar 56 dikhe to wo BSC mainnet hai asli paisay ke saath: yahan istemal mat karo.",
+  switchAsk:"Wallet ko BSC testnet (chain 97) par switch karne ko keh rahe hain… agar raazi ho to wallet mein approve karo.",
+  needConnect:"Pehle wallet connect karo (testnet chain 97).",
+  needAddrs:"Live mode ke liye har lifafay par sahi wallet address (0x… 40 hex) lazmi hai. Sender view mein bharo — demo naam address nahi hota.",
+  needAmounts:"Live mode ke liye har lifafay ki raqam 0 se bari poori tadaad honi chahiye.",
+  encrypting:"Raqam aap ke browser mein Zama SDK se band ho rahi hai… ek minute tak lag sakta hai. Ye tab khula rakho.",
+  sending:"Raqam band ho gayi. Ab wallet mein createPlan transaction approve karo (sirf testnet tBNB gas).",
+  waiting:"Transaction chali gayi, testnet confirmation ka intezar hai…",
+  created:(id,tx)=>"✔ Live plan ban gaya: plan ID "+id+". Transaction: "+tx,
+  loading:"BSC testnet se plan load ho raha hai…",
+  loaded:id=>"Plan "+id+" chain se load ho gaya. Neeche raqam band handle hai jab tak mutaliqa wallet use khole nahi.",
+  loadFail:"Ye plan load nahi hua. Plan ID aur internet check karke dobara try karo.",
+  sdkFail:"Zama SDK apne CDN se load nahi hua, is liye live band/kholna abhi dastiyab nahi. Demo mode aur neeche chain wala saboot phir bhi chalta hai. Tafseel: ",
+  liveFail:"Live kaam nahi hua. Koi raqam zahir nahi hui. Tafseel: ",
+  planSender:"Bhejne wala", planCreated:"Bana tha", yourEnv:"Aap ka lifafa", notYours:"Ye aap ka lifafa nahi",
+  decryptBtn:"🔓 Meri raqam kholo", decryptTotalBtn:"🔓 Mahine ka kul kholo (bhejne wala)",
+  decrypting:"Wallet se decrypt permit par dastakhat (EIP-712, gas nahi), phir Zama relayer/KMS raqam kholega…",
+  decrypted:v=>"Aap ki raqam: "+v+" test units",
+  totalDecrypted:v=>"Mahine ka kul: "+v+" test units (sirf bhejne wala khol sakta hai)",
+  decryptDenied:"Raqam kholna mana ho gaya (NOT_ENTITLED) — ye wallet is lifafay ke naam nahi hai. Yehi privacy ka asal kaam hai.",
+  confirmLive:"Chain par confirm karo", confirming:"Wallet mein confirm transaction approve karo (sirf testnet gas)…",
+  confirmedLive:tx=>"✔ Confirm chain par likh gaya. Transaction: "+tx,
+  handle:"Band handle",
+  proofTitle:"Chain par saboot (live testnet, 25 Dec 2026)",
+  proofBody:"Asli result, koi bhi check kar sakta hai: GharKharchVault BSC testnet (chain 97) par deploy hua; 6 lifafon ka band plan bana (plan 0); mutaliqa ghar walay ne sirf apne lifafay kholay (45,000 aur 12,000 test units, bilkul sahi) aur lifafa 0 chain par confirm kiya; doosra ghar wala, ek ajnabi, aur ghar walay ki mahine ka kul kholne ki koshish — teeno band milay (NOT_ENTITLED); bhejne walay ne band kul khola (120,000, bilkul sahi); transaction calldata ya logs mein saaf raqam kahin nahi hai. Khud try karo: upar Plan 0 load karo, sirf dekhne ke mode mein.",
+  proofLabels:{contract:"Contract:",deploy:"Deploy tx:",create:"Create-plan tx:",confirm:"Confirm tx:"},
+  proofNote:"Upar wala demo namuna data wali simulation hai, is saboot se alag. Upar live mode isi contract se baat karta hai.",
+  limitsTitle:"Saaf hudood",
+  limits:[
+    "Raqam aur mahine ka kul band (encrypted) hai; wallet address, waqt, lifafon ki tadaad, maqsad code, tareekh aur confirm status aam nazar aata hai. FHE raqam chhupata hai, pehchan ya aadat nahi.",
+    "Testnet demo hai, namuna/test value ke saath. Ye asli remittance nahi bhejta, paisa apne paas nahi rakhta, currency tabdeel nahi karta, aur paisa bhejne ki service nahi hai. Mainnet version ke liye legal/KYC jaanch lazmi hogi.",
+    "Ghar walon ka confirm mutaliqa wallet ka on-chain status hai; ye akela saboot nahi ke naqad haath mein mila.",
+    "Raqam kholne ke liye mutaliqa wallet ke EIP-712 dastakhat aur Zama relayer/KMS chahiye. Wo band hon to raqam band rahegi jab tak wo wapas na aayen — demo mode aur explorer saboot phir bhi chalta hai.",
+    "Band handle par ACL ijazat ko hamesha ke liye samjho; isiliye upar wali selective receipt off-chain hai aur sirf chune gaye fields dikhati hai.",
+    "Naam, mahine ka label aur demo raqam sirf is browser mein rehti hai (localStorage / aap ki export file). Live mode mein chain par sirf band raqam aur aam plan fields jate hain."],
+  foot:"GharKharch Vault — BNB Privacy Hackathon, Zama track (BSC testnet par confidential onchain finance) ke liye banaya gaya. AI ki madad se build, submission mein wazeh likha jayega. Koi account nahi, signup nahi, asli paisa nahi.",
+  purposes:{rent:"Kiraya",rashan:"Rashan",school:"School fees",medicine:"Dawai",bills:"Bill (bijli/gas)",emergency:"Emergency"},
+  waFamily:(m,lines,total)=>"GharKharch Vault — "+m+" ka plan (family hisaab, raqam shamil hai)\n"+lines.join("\n")+"\nKul plan: "+total+" test units",
+  waPublic:(m,lines)=>"GharKharch Vault — "+m+" ka plan (public summary, raqam chain par band hai)\n"+lines.join("\n")+"\nRaqam band (encrypted) hai; sirf mutaliqa ghar wala apna lifafa khol sakta hai."
+}};
+
+const SEED = [
+  {purpose:"rent",amount:420,due:1,status:"confirmed",nick:"",addr:""},
+  {purpose:"rashan",amount:260,due:3,status:"confirmed",nick:"",addr:""},
+  {purpose:"school",amount:140,due:5,status:"partial",nick:"",addr:""},
+  {purpose:"medicine",amount:80,due:7,status:"planned",nick:"",addr:""},
+  {purpose:"bills",amount:95,due:10,status:"planned",nick:"",addr:""},
+  {purpose:"emergency",amount:150,due:15,status:"planned",nick:"",addr:""}
+];
+let state;
+try{ state = JSON.parse(localStorage.getItem("gharkharch-vault-v2")||"null"); }catch(e){ state = null; }
+if(!state || !Array.isArray(state.envelopes) || !state.envelopes.length){
+  state = {lang:"en", mode:"demo", role:"sender", month:"January 2027",
+           envelopes:JSON.parse(JSON.stringify(SEED)), livePlanId:0};
+}
+function save(){ try{ localStorage.setItem("gharkharch-vault-v2", JSON.stringify(state)); }catch(e){} }
+function t(){ return I18N[state.lang] || I18N.en; }
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function shortAddr(a){ a=String(a||""); return a.length>14 ? a.slice(0,8)+"…"+a.slice(-6) : a; }
+function msg(id, text, kind){
+  el(id).innerHTML = text ? '<div class="'+(kind==="err"?"err":kind==="ok"?"okbox":"note")+'">'+esc(text)+"</div>" : "";
+}
+function download(name, obj){
+  const blob = new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ================= render ================= */
+function render(){
+  const L = t();
+  document.documentElement.lang = state.lang==="ru" ? "ur" : "en";
+  el("tagline").textContent = L.tagline;
+  el("chips").innerHTML = L.chips.map(c=>'<span class="chip">'+c+"</span>").join("");
+  el("langLabel").textContent = L.lang; el("modeLabel").textContent = L.mode; el("roleLabel").textContent = L.role;
+  el("modeDemo").textContent = L.demoMode; el("modeLive").textContent = L.liveMode;
+  el("roleSender").textContent = L.sender; el("roleGhar").textContent = L.ghar; el("rolePublic").textContent = L.pub;
+  el("langEn").className = state.lang==="en"?"on":""; el("langRu").className = state.lang==="ru"?"on":"";
+  el("modeDemo").className = state.mode==="demo"?"on":""; el("modeLive").className = state.mode==="live"?"on":"";
+  el("roleSender").className = state.role==="sender"?"on":"";
+  el("roleGhar").className = state.role==="ghar"?"on":"";
+  el("rolePublic").className = state.role==="public"?"on":"";
+  const banner = el("modeBanner");
+  banner.className = "banner " + (state.mode==="live" ? "live" : "demo");
+  banner.innerHTML = state.mode==="live" ? L.bannerLive : L.bannerDemo;
+
+  el("monthTitle").textContent = L.monthOf(state.month);
+  el("monthSub").textContent = state.role==="sender" ? L.monthSubSender
+                             : state.role==="ghar" ? L.monthSubGhar : L.monthSubPublic;
+  const total = state.envelopes.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const confirmed = state.envelopes.filter(e=>e.status==="confirmed").length;
+  el("summary").innerHTML =
+    '<div class="stat"><div class="n">'+state.envelopes.length+'</div><div class="l">'+esc(L.statEnvelopes)+"</div></div>"+
+    '<div class="stat"><div class="n">'+confirmed+" / "+state.envelopes.length+'</div><div class="l">'+esc(L.statConfirmed)+"</div></div>"+
+    (state.role==="public"
+      ? '<div class="stat"><div class="n">🔒 '+esc(L.sealedWord)+'</div><div class="l">'+esc(L.statSealedTotal)+"</div></div>"
+      : '<div class="stat"><div class="n">'+total.toLocaleString()+'</div><div class="l">'+esc(L.statTotal)+"</div></div>");
+
+  el("envelopes").innerHTML = state.envelopes.map((e,i)=>{
+    const pub = state.role==="public";
+    const who = pub ? L.assigned : (e.nick ? L.assignedTo(e.nick) : L.assigned);
+    let h = '<article class="card"><div class="flap"></div><div class="inner">'+
+      '<p class="purpose"><span class="ico" aria-hidden="true">'+PURPOSE_ICON[e.purpose]+'</span>'+esc(L.purposes[e.purpose]||e.purpose)+"</p>"+
+      '<p class="meta">'+esc(L.due(e.due))+" · "+esc(who)+
+      (!pub && e.addr ? " · <code>"+esc(shortAddr(e.addr))+"</code>" : "")+"</p>"+
+      (pub
+        ? '<p class="amount sealed">🔒 '+esc(L.sealedAmount)+"</p>"
+        : '<p class="amount">'+Number(e.amount).toLocaleString()+" <small>"+esc(L.units)+"</small></p>")+
+      '<span class="status '+e.status+'">'+esc(L.st[e.status])+"</span>";
+    if(state.role==="ghar"){
+      h += '<div class="actions">'+
+        '<button class="primary" data-setstatus="'+i+':confirmed" type="button">'+esc(L.confirmBtn)+"</button>"+
+        '<button data-setstatus="'+i+':partial" type="button">'+esc(L.partialBtn)+"</button>"+
+        '<button data-setstatus="'+i+':notyet" type="button">'+esc(L.notyetBtn)+"</button></div>";
+    }
+    if(state.role==="sender"){
+      h += '<div class="row row2">'+
+        '<div><label for="amt-'+i+'">'+esc(L.editAmount)+'</label><input id="amt-'+i+'" data-edit="amount:'+i+'" type="number" min="1" step="1" inputmode="numeric" value="'+esc(e.amount)+'"></div>'+
+        '<div><label for="due-'+i+'">'+esc(L.editDue)+'</label><input id="due-'+i+'" data-edit="due:'+i+'" type="number" min="1" max="28" inputmode="numeric" value="'+esc(e.due)+'"></div>'+
+        '<div><label for="nick-'+i+'">'+esc(L.editNick)+'</label><input id="nick-'+i+'" data-edit="nick:'+i+'" type="text" maxlength="30" value="'+esc(e.nick||"")+'"></div>'+
+        '<div><label for="addr-'+i+'">'+esc(L.editAddr)+'</label><input id="addr-'+i+'" data-edit="addr:'+i+'" type="text" placeholder="0x…" autocomplete="off" spellcheck="false" value="'+esc(e.addr||"")+'"></div>'+
+        "</div>"+
+        '<div class="actions"><button class="ghost" data-remove="'+i+'" type="button">'+esc(L.remove)+"</button></div>";
+    }
+    return h + "</div></article>";
+  }).join("");
+
+  document.querySelectorAll("[data-setstatus]").forEach(b=>b.onclick=()=>{
+    const [i,s] = b.dataset.setstatus.split(":");
+    state.envelopes[+i].status = s; save(); render();
+  });
+  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
+    if(state.envelopes.length<=1){ msg("toolsMsg", t().minEnv, "err"); return; }
+    state.envelopes.splice(+b.dataset.remove,1); save(); render();
+  });
+  document.querySelectorAll("[data-edit]").forEach(inp=>{
+    inp.onchange=()=>{
+      const [field,i] = inp.dataset.edit.split(":");
+      const e = state.envelopes[+i];
+      if(field==="amount") e.amount = Math.max(1, Math.floor(Number(inp.value)||1));
+      else if(field==="due") e.due = Math.min(28, Math.max(1, Math.floor(Number(inp.value)||1)));
+      else e[field] = inp.value.trim();
+      save(); render();
+    };
+  });
+
+  /* sender tools */
+  el("senderPanel").style.display = state.role==="sender" ? "" : "none";
+  el("toolsTitle").textContent = L.toolsTitle; el("toolsSub").textContent = L.toolsSub;
+  el("monthLabel").textContent = L.monthLabel; el("monthInput").value = state.month;
+  el("purposeLabel").textContent = L.purpose; el("amountLabel").textContent = L.amount;
+  el("dueLabel").textContent = L.dueDay; el("nickLabel").textContent = L.nick; el("addrLabel").textContent = L.addr;
+  [...el("purpose").options].forEach(o=>o.textContent = PURPOSE_ICON[o.value]+" "+L.purposes[o.value]);
+  el("addBtn").textContent = L.add; el("exportBtn").textContent = L.exp; el("importBtn").textContent = L.imp;
+  el("resetBtn").textContent = L.reset; el("copyFamilyBtn").textContent = L.copyFamily;
+  el("copyPublicBtn").textContent = L.copyPublic; el("copyNote").textContent = L.copyNote;
+  el("receiptTitle").textContent = L.receiptTitle; el("receiptSub").textContent = L.receiptSub;
+  el("receiptEnvLabel").textContent = L.receiptEnv;
+  el("receiptEnv").innerHTML = state.envelopes.map((e,i)=>
+    '<option value="'+i+'">'+PURPOSE_ICON[e.purpose]+" "+esc(L.purposes[e.purpose])+" — "+esc(L.due(e.due))+"</option>").join("");
+  el("receiptFields").innerHTML = ["purpose","amount","due","status","month"].map(f=>
+    '<label class="check"><input type="checkbox" data-rfield="'+f+'"'+(f==="purpose"||f==="amount"?" checked":"")+"> "+esc(L.receiptFields[f])+"</label>").join("");
+  el("receiptBtn").textContent = L.receiptBtn; el("receiptPrintBtn").textContent = L.receiptPrint;
+  el("receiptVerifyBtn").textContent = L.receiptVerify;
+
+  /* live panel */
+  el("liveTitle").textContent = L.liveTitle; el("liveSub").textContent = L.liveSub;
+  el("liveGuard").textContent = L.liveGuard;
+  el("connectBtn").textContent = L.connect; el("createLiveBtn").textContent = L.createLive;
+  el("planIdLabel").textContent = L.planId; el("loadPlanBtn").textContent = L.loadPlan;
+  if(document.activeElement !== el("planIdInput")) el("planIdInput").value = state.livePlanId ?? 0;
+  renderWalletInfo(); renderLivePlan();
+
+  /* proof + limits */
+  el("proofTitle").textContent = L.proofTitle; el("proofBody").textContent = L.proofBody;
+  document.querySelectorAll("[data-proof]").forEach(s=>s.textContent = L.proofLabels[s.dataset.proof]);
+  el("proofNote").textContent = L.proofNote;
+  el("limitsTitle").textContent = L.limitsTitle;
+  el("limitsList").innerHTML = L.limits.map(x=>"<li>"+esc(x)+"</li>").join("");
+  el("foot").textContent = L.foot;
+}
+
+/* ================= demo tools ================= */
+el("langEn").onclick=()=>{state.lang="en";save();render();};
+el("langRu").onclick=()=>{state.lang="ru";save();render();};
+el("modeDemo").onclick=()=>{state.mode="demo";save();render();};
+el("modeLive").onclick=()=>{state.mode="live";save();render();
+  el("livePanel").scrollIntoView({behavior:"smooth",block:"start"});};
+el("roleSender").onclick=()=>{state.role="sender";save();render();};
+el("roleGhar").onclick=()=>{state.role="ghar";save();render();};
+el("rolePublic").onclick=()=>{state.role="public";save();render();};
+el("monthInput").onchange=()=>{ state.month = el("monthInput").value.trim() || state.month; save(); render(); };
+el("addBtn").onclick=()=>{
+  if(state.envelopes.length>=6){ msg("toolsMsg", t().maxEnv, "err"); return; }
+  state.envelopes.push({
+    purpose: el("purpose").value,
+    amount: Math.max(1, Math.floor(Number(el("amount").value)||1)),
+    due: Math.min(28, Math.max(1, Math.floor(Number(el("due").value)||1))),
+    status:"planned", nick: el("nick").value.trim(), addr: el("addr").value.trim()
+  });
+  msg("toolsMsg",""); save(); render();
+};
+el("resetBtn").onclick=()=>{
+  state.envelopes = JSON.parse(JSON.stringify(SEED)); state.month = "January 2027";
+  save(); render(); msg("toolsMsg", t().resetDone, "ok");
+};
+el("exportBtn").onclick=()=>{
+  download("gharkharch-hisaab.json", {app:"gharkharch-vault",schemaVersion:2,mode:"demo-export",
+    month:state.month, exportedAt:new Date().toISOString(), envelopes:state.envelopes,
+    note:"Demo/local plan data only. No keys, no secrets. Recipient addresses are public on-chain in live mode."});
+};
+el("importBtn").onclick=()=>el("importFile").click();
+el("importFile").onchange=async()=>{
+  const f = el("importFile").files[0]; el("importFile").value="";
+  if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if(!data || data.app!=="gharkharch-vault" || !Array.isArray(data.envelopes) ||
+       data.envelopes.length<1 || data.envelopes.length>6) throw new Error("bad schema");
+    const clean = data.envelopes.map(e=>{
+      if(!PURPOSE_KEYS.includes(e.purpose)) throw new Error("bad purpose");
+      return {purpose:e.purpose,
+        amount:Math.max(1,Math.floor(Number(e.amount)||1)),
+        due:Math.min(28,Math.max(1,Math.floor(Number(e.due)||1))),
+        status:STATUS_KEYS.includes(e.status)?e.status:"planned",
+        nick:String(e.nick||"").slice(0,30), addr:String(e.addr||"").trim()};
+    });
+    state.envelopes = clean;
+    if(typeof data.month==="string" && data.month.trim()) state.month = data.month.trim().slice(0,40);
+    save(); render(); msg("toolsMsg", t().imported, "ok");
+  }catch(e){ msg("toolsMsg", t().importBad, "err"); }
+};
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); msg("toolsMsg", t().copied, "ok"); }
+  catch(e){
+    msg("toolsMsg", t().copyFail, "err");
+    const ta = document.createElement("textarea"); ta.value = text;
+    ta.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:99;background:#fff";
+    document.body.appendChild(ta); ta.select();
+    setTimeout(()=>ta.remove(), 30000);
+  }
+}
+el("copyFamilyBtn").onclick=()=>{
+  const L=t(), total = state.envelopes.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  copyText(L.waFamily(state.month, state.envelopes.map(e=>
+    PURPOSE_ICON[e.purpose]+" "+L.purposes[e.purpose]+": "+Number(e.amount).toLocaleString()+" "+L.units+
+    " · "+L.due(e.due)+" · "+L.st[e.status]), total.toLocaleString()));
+};
+el("copyPublicBtn").onclick=()=>{
+  const L=t();
+  copyText(L.waPublic(state.month, state.envelopes.map(e=>
+    PURPOSE_ICON[e.purpose]+" "+L.purposes[e.purpose]+": 🔒 "+L.sealedAmount+
+    " · "+L.due(e.due)+" · "+L.st[e.status])));
+};
+
+/* ================= selective receipt ================= */
+async function sha256Hex(text){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function receiptCanonical(fields, salt){
+  const ordered = {};
+  ["month","purpose","amount","due","status"].forEach(k=>{ if(k in fields) ordered[k]=fields[k]; });
+  return JSON.stringify({app:"gharkharch-vault-receipt",schemaVersion:1,fields:ordered,salt});
+}
+let lastReceipt = null;
+async function makeReceipt(){
+  const L=t(), e = state.envelopes[+el("receiptEnv").value];
+  const chosen = [...document.querySelectorAll("[data-rfield]:checked")].map(c=>c.dataset.rfield);
+  if(!e || !chosen.length){ msg("receiptMsg", L.receiptNone, "err"); return null; }
+  const all = {month:state.month, purpose:e.purpose, amount:Number(e.amount), due:e.due, status:e.status};
+  const fields = {}; chosen.forEach(k=>fields[k]=all[k]);
+  const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const commitment = await sha256Hex(receiptCanonical(fields, salt));
+  lastReceipt = {app:"gharkharch-vault-receipt",schemaVersion:1,fields,salt,commitment,
+    contract:CONTRACT, chainId:CHAIN_ID, madeAt:new Date().toISOString(),
+    note:"Reveal file: revealed fields + salt must hash to the commitment. Hidden fields are not in this file."};
+  return lastReceipt;
+}
+el("receiptBtn").onclick=async()=>{
+  const r = await makeReceipt(); if(!r) return;
+  download("gharkharch-receipt-reveal.json", r);
+  msg("receiptMsg", t().receiptDone(r.commitment), "ok");
+};
+el("receiptPrintBtn").onclick=async()=>{
+  const r = lastReceipt || await makeReceipt(); if(!r) return;
+  const L=t();
+  const rows = Object.entries(r.fields).map(([k,v])=>{
+    const val = k==="purpose" ? L.purposes[v] : k==="status" ? L.st[v] : k==="due" ? L.due(v) : v;
+    return "<tr><td>"+esc(L.receiptFields[k])+"</td><td>"+esc(val)+"</td></tr>";
+  }).join("");
+  el("receiptPrint").innerHTML = "<h2>GharKharch Vault — selective receipt</h2>"+
+    "<table>"+rows+"</table>"+
+    "<p>Commitment (SHA-256):<br><code>"+esc(r.commitment)+"</code></p>"+
+    "<p>Contract (BSC testnet chain 97): "+esc(CONTRACT)+"</p>"+
+    "<p>Only the fields above are revealed. Verify with the reveal file in the app.</p>";
+  window.print();
+};
+el("receiptVerifyBtn").onclick=()=>el("receiptFile").click();
+el("receiptFile").onchange=async()=>{
+  const f = el("receiptFile").files[0]; el("receiptFile").value="";
+  if(!f) return;
+  try{
+    const r = JSON.parse(await f.text());
+    if(!r || r.app!=="gharkharch-vault-receipt" || !r.fields || !r.salt || !r.commitment) throw new Error("bad");
+    const c = await sha256Hex(receiptCanonical(r.fields, r.salt));
+    msg("receiptMsg", c===r.commitment ? t().receiptOk : t().receiptBad, c===r.commitment?"ok":"err");
+  }catch(e){ msg("receiptMsg", t().receiptBad, "err"); }
+};
+
+/* ================= live testnet mode =================
+   Clean module boundary: everything chain/SDK related lives below.
+   SDK + viem are lazy-loaded from pinned CDN URLs only when a live action
+   runs, so demo mode paints instantly and works offline. If the CDN or
+   relayer is unreachable the error is shown plainly and demo/proof keep
+   working — live calls are never faked. */
+const CDN = {
+  sdk:"https://esm.sh/@zama-fhe/sdk@3.10.0",
+  sdkViem:"https://esm.sh/@zama-fhe/sdk@3.10.0/viem",
+  sdkWeb:"https://esm.sh/@zama-fhe/sdk@3.10.0/web",
+  sdkChains:"https://esm.sh/@zama-fhe/sdk@3.10.0/chains",
+  viem:"https://esm.sh/viem@2.58.15",
+  viemChains:"https://esm.sh/viem@2.58.15/chains"
+};
+let wallet = {account:null, chainId:null};
+let livePlan = null;        // {id, sender, createdAt, totalHandle, envelopes:[...]}
+let revealed = {};          // in-memory only: "planId:index" | "planId:total" -> string
+let libCache = null, viemCache = null;
+
+/* Read-only plan loading needs viem only, so the on-chain proof stays
+   viewable even if the Zama SDK CDN/WASM cannot load in this browser. */
+async function loadViem(){
+  if(viemCache) return viemCache;
+  const [viem, viemChains] = await Promise.all([import(CDN.viem), import(CDN.viemChains)]);
+  viemCache = {viem, viemChains};
+  return viemCache;
+}
+async function loadLibs(){
+  if(libCache) return libCache;
+  const [sdk, sdkViem, sdkWeb, sdkChains, v] = await Promise.all([
+    import(CDN.sdk), import(CDN.sdkViem), import(CDN.sdkWeb),
+    import(CDN.sdkChains), loadViem()
+  ]);
+  libCache = {sdk, sdkViem, sdkWeb, sdkChains, viem:v.viem, viemChains:v.viemChains};
+  return libCache;
+}
+function publicClientOf(lib){
+  return lib.viem.createPublicClient({chain:lib.viemChains.bscTestnet,
+    transport:lib.viem.http(RPC)});
+}
+async function makeSdk(lib){
+  const walletClient = lib.viem.createWalletClient({
+    account: wallet.account, chain: lib.viemChains.bscTestnet,
+    transport: lib.viem.custom(window.ethereum)
+  });
+  return new lib.sdk.ZamaSDK(lib.sdkViem.createConfig({
+    chains:[lib.sdkChains.bscTestnet],
+    publicClient: publicClientOf(lib),
+    walletClient,
+    // offloadEncrypt:false = encrypt on main thread; avoids Web Worker /
+    // worker-src CSP problems on static hosting. Same relayer + proof.
+    relayers:{[CHAIN_ID]: lib.sdkWeb.web({offloadEncrypt:false})}
+  }));
+}
+function renderWalletInfo(){
+  const L=t();
+  el("walletInfo").innerHTML = wallet.account
+    ? "<code>"+esc(L.walletOn(shortAddr(wallet.account), wallet.chainId))+"</code>"
+    : esc(L.walletNone);
+}
+async function refreshWallet(){
+  if(!window.ethereum){ wallet={account:null,chainId:null}; renderWalletInfo(); return; }
+  try{
+    const accounts = await window.ethereum.request({method:"eth_accounts"});
+    const chainHex = await window.ethereum.request({method:"eth_chainId"});
+    wallet.account = accounts && accounts[0] ? accounts[0] : null;
+    wallet.chainId = parseInt(chainHex,16);
+  }catch(e){ /* keep last known */ }
+  renderWalletInfo(); renderLivePlan();
+}
+async function ensureTestnet(){
+  const L=t();
+  if(!window.ethereum){ msg("liveMsg", L.noWalletApp, "err"); return false; }
+  await refreshWallet();
+  if(!wallet.account){ msg("liveMsg", L.needConnect, "err"); return false; }
+  if(wallet.chainId === CHAIN_ID) return true;
+  msg("liveMsg", L.switchAsk + " (" + L.wrongChain(wallet.chainId) + ")", "err");
+  try{
+    await window.ethereum.request({method:"wallet_switchEthereumChain", params:[{chainId:CHAIN_HEX}]});
+  }catch(e){
+    if(e && e.code===4902){
+      try{
+        await window.ethereum.request({method:"wallet_addEthereumChain", params:[{
+          chainId:CHAIN_HEX, chainName:"BNB Smart Chain Testnet",
+          nativeCurrency:{name:"tBNB",symbol:"tBNB",decimals:18},
+          rpcUrls:[RPC], blockExplorerUrls:[EXPLORER]}]});
+      }catch(e2){ /* user declined */ }
+    }
+  }
+  await refreshWallet();
+  if(wallet.chainId !== CHAIN_ID){ msg("liveMsg", L.wrongChain(wallet.chainId), "err"); return false; }
+  return true;
+}
+el("connectBtn").onclick=async()=>{
+  const L=t();
+  if(!window.ethereum){ msg("liveMsg", L.noWalletApp, "err"); return; }
+  try{
+    await window.ethereum.request({method:"eth_requestAccounts"});
+    await refreshWallet();
+    if(wallet.chainId !== CHAIN_ID) await ensureTestnet();
+    else msg("liveMsg","" );
+    renderWalletInfo(); renderLivePlan();
+  }catch(e){ msg("liveMsg", L.liveFail + (e.message||e), "err"); }
+};
+if(window.ethereum && window.ethereum.on){
+  window.ethereum.on("accountsChanged", refreshWallet);
+  window.ethereum.on("chainChanged", refreshWallet);
+}
+
+el("createLiveBtn").onclick=async()=>{
+  const L=t();
+  const addrOk = a=>/^0x[0-9a-fA-F]{40}$/.test(String(a||"").trim());
+  if(!state.envelopes.every(e=>addrOk(e.addr))){ msg("liveMsg", L.needAddrs, "err");
+    state.role="sender"; save(); render(); return; }
+  if(!state.envelopes.every(e=>Number.isInteger(Number(e.amount)) && Number(e.amount)>0)){
+    msg("liveMsg", L.needAmounts, "err"); return; }
+  if(!(await ensureTestnet())) return;
+  let lib;
+  try{ lib = await loadLibs(); }
+  catch(e){ msg("liveMsg", L.sdkFail + (e.message||e), "err"); return; }
+  try{
+    msg("liveMsg", L.encrypting);
+    const sdk = await makeSdk(lib);
+    const {encryptedValues, inputProof} = await sdk.encrypt({
+      values: state.envelopes.map(e=>({value:BigInt(e.amount), type:"euint64"})),
+      contractAddress: CONTRACT, userAddress: wallet.account
+    });
+    const monthKey = "0x" + await sha256Hex("gharkharch:"+state.month+":"+wallet.account+":"+Date.now());
+    const walletClient = lib.viem.createWalletClient({
+      account: wallet.account, chain: lib.viemChains.bscTestnet,
+      transport: lib.viem.custom(window.ethereum)});
+    msg("liveMsg", L.sending);
+    const hash = await walletClient.writeContract({
+      address: CONTRACT, abi: ABI, functionName:"createPlan",
+      args:[monthKey,
+        state.envelopes.map(e=>e.addr.trim()),
+        state.envelopes.map(e=>PURPOSE_KEYS.indexOf(e.purpose)),
+        state.envelopes.map(e=>e.due),
+        encryptedValues, inputProof]
+    });
+    msg("liveMsg", L.waiting + " " + hash);
+    const pc = publicClientOf(lib);
+    const receipt = await pc.waitForTransactionReceipt({hash});
+    if(receipt.status !== "success") throw new Error("createPlan reverted: "+hash);
+    const count = await pc.readContract({address:CONTRACT, abi:ABI, functionName:"planCount"});
+    state.livePlanId = Number(count - 1n); save();
+    el("planIdInput").value = state.livePlanId;
+    msg("liveMsg", L.created(state.livePlanId, EXPLORER+"/tx/"+hash), "ok");
+    await loadPlan(state.livePlanId);
+  }catch(e){ msg("liveMsg", L.liveFail + (e.shortMessage||e.message||e), "err"); }
+};
+
+async function loadPlan(id){
+  const L=t();
+  let lib;
+  try{ lib = await loadViem(); }
+  catch(e){ msg("liveMsg", L.loadFail + " (" + (e.message||e) + ")", "err"); return; }
+  try{
+    msg("liveMsg", L.loading);
+    const pc = publicClientOf(lib);
+    const plan = await pc.readContract({address:CONTRACT, abi:ABI, functionName:"getPlan", args:[BigInt(id)]});
+    const count = Number(plan[4]);
+    const envelopes = [];
+    for(let i=0;i<count;i++){
+      const e = await pc.readContract({address:CONTRACT, abi:ABI, functionName:"getEnvelope", args:[BigInt(id),BigInt(i)]});
+      envelopes.push({index:i, recipient:e[0], purposeCode:Number(e[1]), dueDay:Number(e[2]),
+                      status:Number(e[3]), handle:e[4]});
+    }
+    livePlan = {id:Number(id), sender:plan[0], createdAt:Number(plan[2]), totalHandle:plan[3], envelopes};
+    state.livePlanId = Number(id); save();
+    msg("liveMsg", L.loaded(id), "ok");
+    renderLivePlan();
+  }catch(e){ msg("liveMsg", L.loadFail + " (" + (e.shortMessage||e.message||e) + ")", "err"); }
+}
+el("loadPlanBtn").onclick=()=>loadPlan(Math.max(0, Math.floor(Number(el("planIdInput").value)||0)));
+
+function renderLivePlan(){
+  const box = el("livePlan"); if(!box) return;
+  const L=t();
+  if(!livePlan){ box.innerHTML=""; return; }
+  const me = (wallet.account||"").toLowerCase();
+  const isSender = me && livePlan.sender.toLowerCase()===me;
+  let h = '<h3>'+esc(L.monthOf("Plan "+livePlan.id))+"</h3>"+
+    "<p>"+esc(L.planSender)+": <code>"+esc(shortAddr(livePlan.sender))+"</code> · "+
+    esc(L.planCreated)+": "+esc(new Date(livePlan.createdAt*1000).toLocaleString())+"</p>";
+  const totalKey = livePlan.id+":total";
+  h += '<div class="liveenv"><p class="purpose">🧮 '+esc(L.statSealedTotal)+"</p>"+
+    (revealed[totalKey]
+      ? '<p class="amount">'+esc(revealed[totalKey])+" <small>"+esc(L.units)+"</small></p>"
+      : '<p class="amount sealed">🔒 '+esc(L.sealedAmount)+"</p>")+
+    "<p><small>"+esc(L.handle)+": <code>"+esc(shortAddr(livePlan.totalHandle))+"</code></small></p>"+
+    (isSender && !revealed[totalKey]
+      ? '<div class="actions"><button class="gold" data-decrypt-total="1" type="button">'+esc(L.decryptTotalBtn)+"</button></div>"
+      : "")+"</div>";
+  h += livePlan.envelopes.map(e=>{
+    const key = livePlan.id+":"+e.index;
+    const mine = me && e.recipient.toLowerCase()===me;
+    const purpose = PURPOSE_KEYS[e.purposeCode] || "emergency";
+    let c = '<div class="liveenv"><p class="purpose"><span aria-hidden="true">'+PURPOSE_ICON[purpose]+"</span> "+
+      esc(L.purposes[purpose])+"</p>"+
+      '<p class="meta">'+esc(L.due(e.dueDay))+" · <code>"+esc(shortAddr(e.recipient))+"</code> · "+
+      esc(mine ? L.yourEnv : L.notYours)+"</p>"+
+      (revealed[key]
+        ? '<p class="amount">'+esc(revealed[key])+" <small>"+esc(L.units)+"</small></p>"
+        : '<p class="amount sealed">🔒 '+esc(L.sealedAmount)+"</p>")+
+      '<span class="status '+STATUS_KEYS[e.status]+'">'+esc(L.st[STATUS_KEYS[e.status]])+"</span>"+
+      "<p><small>"+esc(L.handle)+": <code>"+esc(shortAddr(e.handle))+"</code></small></p>";
+    if(mine || isSender){
+      c += '<div class="actions">';
+      if(!revealed[key]) c += '<button class="gold" data-decrypt="'+e.index+'" type="button">'+esc(L.decryptBtn)+"</button>";
+      if(mine){
+        c += '<button class="primary" data-liveconfirm="'+e.index+':1" type="button">'+esc(L.confirmBtn)+"</button>"+
+             '<button data-liveconfirm="'+e.index+':2" type="button">'+esc(L.partialBtn)+"</button>"+
+             '<button data-liveconfirm="'+e.index+':3" type="button">'+esc(L.notyetBtn)+"</button>";
+      }
+      c += "</div>";
+    }
+    return c + "</div>";
+  }).join("");
+  box.innerHTML = h;
+  box.querySelectorAll("[data-decrypt]").forEach(b=>b.onclick=()=>decryptHandle(+b.dataset.decrypt));
+  box.querySelectorAll("[data-decrypt-total]").forEach(b=>b.onclick=()=>decryptHandle("total"));
+  box.querySelectorAll("[data-liveconfirm]").forEach(b=>b.onclick=()=>{
+    const [i,s]=b.dataset.liveconfirm.split(":"); confirmLive(+i,+s);
+  });
+}
+async function decryptHandle(which){
+  const L=t();
+  if(!livePlan) return;
+  if(!(await ensureTestnet())) return;
+  let lib;
+  try{ lib = await loadLibs(); }
+  catch(e){ msg("liveMsg", L.sdkFail + (e.message||e), "err"); return; }
+  try{
+    msg("liveMsg", L.decrypting);
+    const handle = which==="total" ? livePlan.totalHandle : livePlan.envelopes[which].handle;
+    const sdk = await makeSdk(lib);
+    await sdk.permits.grantPermit([CONTRACT]);
+    const out = await sdk.decryption.decryptValues([{encryptedValue:handle, contractAddress:CONTRACT}]);
+    const v = out[handle];
+    if(v===undefined || v===null) throw new Error("empty decrypt result");
+    revealed[livePlan.id+":"+which] = v.toString();
+    msg("liveMsg", which==="total" ? L.totalDecrypted(v.toString()) : L.decrypted(v.toString()), "ok");
+    renderLivePlan();
+  }catch(e){
+    const detail = String(e.code||"")+" "+String(e.message||e);
+    msg("liveMsg", /NOT_ENTITLED|not entitled/i.test(detail) ? L.decryptDenied
+      : L.liveFail + (e.shortMessage||e.message||e), "err");
+  }
+}
+async function confirmLive(index, status){
+  const L=t();
+  if(!livePlan) return;
+  if(!(await ensureTestnet())) return;
+  let lib;
+  try{ lib = await loadLibs(); }
+  catch(e){ msg("liveMsg", L.sdkFail + (e.message||e), "err"); return; }
+  try{
+    msg("liveMsg", L.confirming);
+    const walletClient = lib.viem.createWalletClient({
+      account: wallet.account, chain: lib.viemChains.bscTestnet,
+      transport: lib.viem.custom(window.ethereum)});
+    const hash = await walletClient.writeContract({
+      address:CONTRACT, abi:ABI, functionName:"confirmEnvelope",
+      args:[BigInt(livePlan.id), BigInt(index), status]});
+    const pc = publicClientOf(lib);
+    const receipt = await pc.waitForTransactionReceipt({hash});
+    if(receipt.status !== "success") throw new Error("confirm reverted: "+hash);
+    msg("liveMsg", L.confirmedLive(EXPLORER+"/tx/"+hash), "ok");
+    await loadPlan(livePlan.id);
+  }catch(e){ msg("liveMsg", L.liveFail + (e.shortMessage||e.message||e), "err"); }
+}
+
+render();
+refreshWallet();
+</script>
+</body>
+</html>
