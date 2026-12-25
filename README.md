@@ -49,8 +49,8 @@ recipient trying the monthly total were all blocked (**NOT_ENTITLED**);
 the sender decrypted the encrypted total (**120,000**, exact); no
 plaintext amount appears in the create-plan calldata or logs.
 
-Phone-wallet end-to-end (plan 1, 25 Dec 2026, live demo v7:
-https://sweetpk74.github.io/gharkharch-vault/?v=7 ): the owner created a
+Phone-wallet end-to-end (plan 1, 25 Dec 2026, live demo v8:
+https://sweetpk74.github.io/gharkharch-vault/?v=8 ): the owner created a
 2-envelope plan from a phone wallet on chain 97 (sender
 `0xe54739017dd27833357ce0AA320Ab8eF4f138C4b`, value 0, gasUsed 710,358,
 fee 0.000710358 tBNB). On the phone, total, Kiraya (rent, due day 1,
@@ -62,8 +62,14 @@ UserDecrypt signature in the phone wallet, Kiraya decrypted to exactly
 Kiraya was then confirmed on-chain (`getEnvelope(1,0)` status Confirmed,
 `getEnvelope(1,1)` status Planned; confirm tx above derived from the
 `EnvelopeConfirmed` log and receipt-verified: success, value 0, nonce 1,
-chain 97). Sender-total decrypt for plan 1 (expected 680) is an optional
-later check, not yet claimed.
+chain 97). The sender then decrypted the plan 1 monthly total on the
+phone to exactly **680 test units** after an EIP-712 signature (decrypt
+is a signature, not a transaction, so there is no total-decrypt tx);
+Kiraya showed sealed again after reload with status Confirmed, and
+Rashan stayed sealed with its decrypt button disabled ("only the
+assigned wallet can decrypt this here"). No Rashan decrypt was
+attempted from the sender wallet on plan 1; the NOT_ENTITLED blocks
+above are plan 0 evidence.
 
 ## How it works
 
@@ -202,11 +208,12 @@ tests/run-tests.mjs             43-check suite (compile/ACL/model/evidence/live-
 
 HackQuest registration done (GitHub `sweetpk74`, no fee/KYC/country/wallet
 asked). Contract deployed + round-trip PASS on BSC testnet 25 Dec 2026.
-Frontend built and published 25 Dec 2026: public demo v7 at
-https://sweetpk74.github.io/gharkharch-vault/?v=7 and code at
+Frontend built and published 25 Dec 2026: public demo v8 at
+https://sweetpk74.github.io/gharkharch-vault/?v=8 and code at
 https://github.com/sweetpk74/gharkharch-vault . Browser-wallet live
 end-to-end PASS on the owner's phone 25 Dec 2026 (plan 1 above: create,
-Kiraya decrypt 420, on-chain confirm; Rashan/total sealed). X post,
+Kiraya decrypt 420, on-chain confirm, sender total decrypt 680;
+Rashan sealed in the sender view). X post,
 video and HackQuest submission are deliberate later steps by the
 project owner.
 Deadline planning date: 15 Jan 2027 23:59 UTC (16 Jan 04:59 PKT);
