@@ -52,6 +52,10 @@
   .banner.demo{background:#FFF3D6;border:2px dashed var(--marigold)}
   .banner.live{background:#E4F2EA;border:2px solid var(--ok)}
   .banner .big{font-size:19px;font-weight:850;letter-spacing:.4px}
+  .badgeline{margin:0 0 10px}
+  .modebadge{display:inline-block;background:#FFF3D6;border:2px dashed var(--marigold);color:#6B4700;
+    border-radius:999px;padding:5px 14px;font-weight:850;font-size:14px;letter-spacing:.3px;max-width:100%}
+  section.demoplan{border:2px dashed var(--marigold);border-radius:18px;padding:16px;background:rgba(255,243,214,.45)}
   section{margin:24px 0}
   h2{color:var(--teal);margin:0 0 6px;font-size:clamp(21px,5vw,27px);line-height:1.2}
   h3{color:var(--teal);margin:16px 0 6px;font-size:18px}
@@ -159,7 +163,8 @@
 <main class="wrap">
   <div class="banner demo" id="modeBanner"></div>
 
-  <section aria-labelledby="monthTitle">
+  <section id="planSection" aria-labelledby="monthTitle">
+    <p class="badgeline"><span class="modebadge" id="planBadge"></span></p>
     <h2 id="monthTitle"></h2>
     <p class="sub" id="monthSub"></p>
     <div class="summary" id="summary"></div>
@@ -287,12 +292,14 @@ const ABI = [
 const I18N = {
 en:{
   tagline:"Monthly family support in encrypted envelopes — the chain sees the plan happened, never the amounts.",
-  chips:["<b>6</b> purpose envelopes","Amounts <b>encrypted</b> (Zama FHE)","Family decrypts <b>only their own</b>","BSC testnet · chain <b>97</b>"],
+  chips:["Purpose <b>envelopes</b>","Amounts <b>encrypted</b> (Zama FHE)","Family decrypts <b>only their own</b>","BSC testnet · chain <b>97</b>"],
   lang:"Language", mode:"Mode", role:"View as",
   demoMode:"Demo (no wallet)", liveMode:"Live testnet",
   sender:"Sender (abroad)", ghar:"Ghar (family)", pub:"Public view",
   bannerDemo:"<span class='big'>DEMO MODE</span> — sample family, sample amounts, saved only in this browser. Nothing here is on-chain and no wallet is needed. Switch to Live testnet, or check the real on-chain proof below. Test value only, no real money.",
   bannerLive:"<span class='big'>LIVE TESTNET MODE</span> — BSC testnet chain 97 only, test value only. Amounts are encrypted in your browser with the Zama SDK before any transaction. Mainnet (chain 56) is refused; never send real funds here.",
+  planBadgeDemo:"🏷 DEMO PLAN — sample envelopes, saved only in this browser, not on-chain",
+  planBadgeLive:"🏷 DEMO PLAN — these sample envelopes are NOT live and NOT on-chain. Live actions are in the Live panel below.",
   monthOf:m=>m+" plan",
   monthSubSender:"Edit amounts, due days, family nickname and (for live mode) each recipient wallet address. Changes save in this browser.",
   monthSubGhar:"Amounts start sealed, like the real thing. Tap reveal on your envelope, then confirm what reached home. Demo note: anyone holding this phone can reveal — in live mode only the assigned wallet can decrypt.",
@@ -302,7 +309,7 @@ en:{
   due:d=>"Due day "+d, assignedTo:n=>"For: "+n, assigned:"Assigned to a family member",
   units:"test units", sealedAmount:"Sealed amount",
   st:{planned:"Planned",confirmed:"Confirmed — received",partial:"Partial — some received",notyet:"Not yet"},
-  confirmBtn:"✅ Received — confirm", partialBtn:"Partial", notyetBtn:"Not yet",
+  confirmBtn:"✅ Received — confirm", partialBtn:"⚠ Only part received", notyetBtn:"Not yet",
   revealBtn:"👁 Reveal my amount (demo)", hideBtn:"🙈 Hide amount",
   editAmount:"Amount", editDue:"Due day", editNick:"Family nickname (local only)", editAddr:"Recipient wallet (live mode)",
   remove:"Remove",
@@ -354,8 +361,8 @@ en:{
   planSender:"Sender", planCreated:"Created", planTitle:id=>"Plan "+id+" on-chain", yourEnv:"Your envelope", notYours:"Not your envelope",
   decryptBtn:"🔓 Decrypt my amount", decryptTotalBtn:"🔓 Decrypt monthly total (sender)",
   decrypting:"Asking your wallet to sign the decrypt permit (EIP-712, no gas), then the Zama relayer/KMS decrypts…",
-  decrypted:v=>"Your amount: "+v+" test units",
-  totalDecrypted:v=>"Monthly total: "+v+" test units (only the sender can decrypt this)",
+  decrypted:()=>"Your amount is shown on your envelope below.",
+  totalDecrypted:()=>"Monthly total is shown above (only the sender can decrypt this).",
   decryptDenied:"Decryption denied (NOT_ENTITLED) — this wallet is not assigned to that envelope. That is the privacy working as designed.",
   confirmLive:"Confirm on-chain", confirming:"Approve the confirm transaction in your wallet (testnet gas only)…",
   confirmedLive:tx=>"✔ Confirmation recorded on-chain. Transaction: "+tx,
@@ -379,12 +386,14 @@ en:{
 },
 ru:{
   tagline:"Har mahina ghar ka kharch, raqam sirf ghar ko pata. Chain ko plan nazar aata hai, raqam nahi.",
-  chips:["<b>6</b> maqsad walay lifafay","Raqam <b>band (encrypted)</b> — Zama FHE","Ghar wala sirf <b>apna lifafa</b> kholta hai","BSC testnet · chain <b>97</b>"],
+  chips:["Maqsad walay <b>lifafay</b>","Raqam <b>band (encrypted)</b> — Zama FHE","Ghar wala sirf <b>apna lifafa</b> kholta hai","BSC testnet · chain <b>97</b>"],
   lang:"Zuban", mode:"Tareeqa", role:"Kis ki nazar se",
   demoMode:"Namuna demo (wallet nahi)", liveMode:"Live testnet",
   sender:"Bhejne wala (bahir)", ghar:"Ghar wale", pub:"Aam aadmi ki nazar",
   bannerDemo:"<span class='big'>NAMUNA DEMO</span> — namuna family, namuna raqam, sirf is browser mein save hai. Yahan kuch bhi chain par nahi hai aur wallet ki zaroorat nahi. Live testnet par jao, ya neeche asli chain wala saboot dekho. Sirf test value hai, asli paisa nahi.",
   bannerLive:"<span class='big'>LIVE TESTNET MODE</span> — sirf BSC testnet chain 97, sirf test value. Raqam transaction se pehle aap ke browser mein Zama SDK se band hoti hai. Mainnet (chain 56) qabool nahi; yahan asli paisa kabhi mat bhejo.",
+  planBadgeDemo:"🏷 NAMUNA DEMO PLAN — namuna lifafay, sirf is browser mein save hain, chain par nahi",
+  planBadgeLive:"🏷 NAMUNA DEMO PLAN — ye lifafay LIVE nahi hain aur chain par nahi hain. Live kaam neeche Live panel mein hai.",
   monthOf:m=>m+" ka plan",
   monthSubSender:"Raqam, tareekh, ghar walay ka naam aur (live mode ke liye) har lifafay ka wallet address badal sakte ho. Tabdeeli is browser mein save ho jati hai.",
   monthSubGhar:"Raqam pehle band nazar aati hai, asal ki tarah. Apne lifafay par raqam dekho, phir confirm karo ke ghar kya pahuncha. Demo ki had: phone jis ke haath mein ho wo raqam dekh sakta hai — live mode mein sirf mutaliqa wallet khol sakta hai.",
@@ -393,8 +402,8 @@ ru:{
   statSealedTotal:"mahine ka kul", sealedWord:"Band hai",
   due:d=>"Tareekh: mahine ki "+d, assignedTo:n=>"Kis ke liye: "+n, assigned:"Ghar ke fard ke naam",
   units:"test units", sealedAmount:"Band raqam",
-  st:{planned:"Plan hai",confirmed:"Confirm — mil gaya",partial:"Kuch mila",notyet:"Abhi nahi mila"},
-  confirmBtn:"✅ Mil gaya — confirm karo", partialBtn:"Kuch mila", notyetBtn:"Abhi nahi",
+  st:{planned:"Plan hai",confirmed:"Confirm — mil gaya",partial:"Adhoora mila — kuch kam",notyet:"Abhi nahi mila"},
+  confirmBtn:"✅ Mil gaya — confirm karo", partialBtn:"⚠ Adhoora mila — kuch kam", notyetBtn:"Abhi nahi",
   revealBtn:"👁 Meri raqam dekho (demo)", hideBtn:"🙈 Raqam chhupao",
   editAmount:"Raqam", editDue:"Tareekh", editNick:"Ghar walay ka naam (sirf yahan)", editAddr:"Wallet address (live mode)",
   remove:"Hatao",
@@ -446,8 +455,8 @@ ru:{
   planSender:"Bhejne wala", planCreated:"Bana tha", planTitle:id=>"Chain par plan "+id, yourEnv:"Aap ka lifafa", notYours:"Ye aap ka lifafa nahi",
   decryptBtn:"🔓 Meri raqam kholo", decryptTotalBtn:"🔓 Mahine ka kul kholo (bhejne wala)",
   decrypting:"Wallet se decrypt permit par dastakhat (EIP-712, gas nahi), phir Zama relayer/KMS raqam kholega…",
-  decrypted:v=>"Aap ki raqam: "+v+" test units",
-  totalDecrypted:v=>"Mahine ka kul: "+v+" test units (sirf bhejne wala khol sakta hai)",
+  decrypted:()=>"Aap ki raqam neeche aap ke lifafay par dikhai de rahi hai.",
+  totalDecrypted:()=>"Mahine ka kul upar dikhai de raha hai (sirf bhejne wala khol sakta hai).",
   decryptDenied:"Raqam kholna mana ho gaya (NOT_ENTITLED) — ye wallet is lifafay ke naam nahi hai. Yehi privacy ka asal kaam hai.",
   confirmLive:"Chain par confirm karo", confirming:"Wallet mein confirm transaction approve karo (sirf testnet gas)…",
   confirmedLive:tx=>"✔ Confirm chain par likh gaya. Transaction: "+tx,
@@ -533,6 +542,8 @@ function render(){
   const banner = el("modeBanner");
   banner.className = "banner " + (state.mode==="live" ? "live" : "demo");
   banner.innerHTML = state.mode==="live" ? L.bannerLive : L.bannerDemo;
+  el("planBadge").textContent = state.mode==="live" ? L.planBadgeLive : L.planBadgeDemo;
+  el("planSection").className = state.mode==="live" ? "demoplan" : "";
 
   el("monthTitle").textContent = L.monthOf(state.month);
   el("monthSub").textContent = state.role==="sender" ? L.monthSubSender
@@ -580,7 +591,8 @@ function render(){
 
   document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.reveal;
-    revealedDemo.has(i) ? revealedDemo.delete(i) : revealedDemo.add(i);
+    if(revealedDemo.has(i)) revealedDemo.delete(i);
+    else { revealedDemo.clear(); revealedDemo.add(i); } // sirf ek lifafa ek waqt mein
     render();
   });
   document.querySelectorAll("[data-setstatus]").forEach(b=>b.onclick=()=>{
@@ -645,10 +657,10 @@ function render(){
 }
 
 /* ================= demo tools ================= */
-el("langEn").onclick=()=>{state.lang="en";save();render();};
-el("langRu").onclick=()=>{state.lang="ru";save();render();};
-el("modeDemo").onclick=()=>{state.mode="demo";save();render();};
-el("modeLive").onclick=()=>{state.mode="live";save();render();
+el("langEn").onclick=()=>{state.lang="en";save();msg("liveMsg","");render();};
+el("langRu").onclick=()=>{state.lang="ru";save();msg("liveMsg","");render();};
+el("modeDemo").onclick=()=>{state.mode="demo";save();msg("liveMsg","");render();};
+el("modeLive").onclick=()=>{state.mode="live";save();msg("liveMsg","");render();
   el("livePanel").scrollIntoView({behavior:"smooth",block:"start"});};
 el("roleSender").onclick=()=>{state.role="sender";save();render();};
 el("roleGhar").onclick=()=>{state.role="ghar";save();render();};
@@ -1020,6 +1032,8 @@ async function decryptHandle(which){
     const out = await sdk.decryption.decryptValues([{encryptedValue:handle, contractAddress:CONTRACT}]);
     const v = out[handle];
     if(v===undefined || v===null) throw new Error("empty decrypt result");
+    if(which!=="total") for(const k of Object.keys(revealed))
+      if(k.startsWith(livePlan.id+":") && k!==livePlan.id+":total") delete revealed[k];
     revealed[livePlan.id+":"+which] = v.toString();
     msg("liveMsg", which==="total" ? L.totalDecrypted(v.toString()) : L.decrypted(v.toString()), "ok");
     renderLivePlan();
