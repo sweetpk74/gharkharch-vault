@@ -106,6 +106,19 @@
   .hidden{display:none!important}
   /* ---------- receipt print ---------- */
   #receiptPrint{display:none}
+  @media(max-width:560px){
+    header{padding:18px 0 14px}
+    .brand{flex-wrap:nowrap;gap:10px;align-items:flex-start}
+    .seal{width:48px;height:48px;font-size:24px;border-radius:13px}
+    h1{font-size:29px}
+    .tag{font-size:15px;margin-top:4px}
+    .chips{gap:6px;margin-top:10px}
+    .chip{padding:4px 9px;font-size:13px}
+    .bar{gap:6px;margin-top:10px}
+    .bar button{min-height:48px;padding:7px 12px;font-size:15px}
+    .seglabel{font-size:14px}
+    .banner{margin:14px 0;padding:12px 14px}
+  }
   @media print{
     body>*{display:none!important}
     #receiptPrint{display:block!important;color:#000;padding:24px;font-family:Georgia,serif}
@@ -251,6 +264,9 @@ const PURPOSE_KEYS = ["rent","rashan","school","medicine","bills","emergency"];
 const PURPOSE_ICON = {rent:"🏠",rashan:"🛒",school:"🎒",medicine:"💊",bills:"🧾",emergency:"🆘"};
 const STATUS_KEYS = ["planned","confirmed","partial","notyet"]; // on-chain enum order
 const ABI = [
+  {type:"event",name:"PlanCreated",inputs:[{name:"planId",type:"uint256",indexed:true},
+    {name:"sender",type:"address",indexed:true},{name:"monthKey",type:"bytes32"},
+    {name:"envelopeCount",type:"uint8"}]},
   {type:"function",name:"createPlan",stateMutability:"nonpayable",
    inputs:[{name:"monthKey",type:"bytes32"},{name:"recipients",type:"address[]"},
      {name:"purposeCodes",type:"uint8[]"},{name:"dueDays",type:"uint8[]"},
@@ -279,7 +295,7 @@ en:{
   bannerLive:"<span class='big'>LIVE TESTNET MODE</span> — BSC testnet chain 97 only, test value only. Amounts are encrypted in your browser with the Zama SDK before any transaction. Mainnet (chain 56) is refused; never send real funds here.",
   monthOf:m=>m+" plan",
   monthSubSender:"Edit amounts, due days, family nickname and (for live mode) each recipient wallet address. Changes save in this browser.",
-  monthSubGhar:"Big buttons, one job: open your envelope, then confirm what reached home. Other envelopes stay sealed.",
+  monthSubGhar:"Amounts start sealed, like the real thing. Tap reveal on your envelope, then confirm what reached home. Demo note: anyone holding this phone can reveal — in live mode only the assigned wallet can decrypt.",
   monthSubPublic:"This is what anyone on the internet sees: purposes, due days and status — never amounts, never the monthly total.",
   statEnvelopes:"envelopes", statConfirmed:"confirmed", statTotal:"planned total (test units)",
   statSealedTotal:"monthly total", sealedWord:"Sealed",
@@ -287,6 +303,7 @@ en:{
   units:"test units", sealedAmount:"Sealed amount",
   st:{planned:"Planned",confirmed:"Confirmed — received",partial:"Partial — some received",notyet:"Not yet"},
   confirmBtn:"✅ Received — confirm", partialBtn:"Partial", notyetBtn:"Not yet",
+  revealBtn:"👁 Reveal my amount (demo)", hideBtn:"🙈 Hide amount",
   editAmount:"Amount", editDue:"Due day", editNick:"Family nickname (local only)", editAddr:"Recipient wallet (live mode)",
   remove:"Remove",
   toolsTitle:"Sender tools — hisaab, sharing, receipt",
@@ -299,6 +316,7 @@ en:{
   copied:"Copied. Paste it in WhatsApp or anywhere you like.",
   copyFail:"Copy failed in this browser. Long-press the text box that appears and copy manually.",
   maxEnv:"A plan holds at most 6 envelopes — one per purpose. Remove one first.",
+  dupPurpose:"That purpose already has an envelope in this plan. Edit that envelope instead — one envelope per purpose.",
   minEnv:"Keep at least 1 envelope in the plan.",
   imported:"Hisaab imported and saved in this browser.",
   importBad:"That file is not a valid GharKharch hisaab. Nothing was changed.",
@@ -333,7 +351,7 @@ en:{
   loadFail:"Could not load that plan. Check the plan ID and your internet, then try again.",
   sdkFail:"The Zama SDK could not load from its CDN, so live encrypt/decrypt is unavailable right now. Demo mode and the on-chain proof below still work. Detail: ",
   liveFail:"Live action failed. No amounts were revealed. Detail: ",
-  planSender:"Sender", planCreated:"Created", yourEnv:"Your envelope", notYours:"Not your envelope",
+  planSender:"Sender", planCreated:"Created", planTitle:id=>"Plan "+id+" on-chain", yourEnv:"Your envelope", notYours:"Not your envelope",
   decryptBtn:"🔓 Decrypt my amount", decryptTotalBtn:"🔓 Decrypt monthly total (sender)",
   decrypting:"Asking your wallet to sign the decrypt permit (EIP-712, no gas), then the Zama relayer/KMS decrypts…",
   decrypted:v=>"Your amount: "+v+" test units",
@@ -360,16 +378,16 @@ en:{
   waPublic:(m,lines)=>"GharKharch Vault — "+m+" plan (public summary, amounts sealed on-chain)\n"+lines.join("\n")+"\nAmounts are encrypted; only the assigned family member can decrypt their envelope."
 },
 ru:{
-  tagline:"Har mahina ghar ka kharch, amount sirf ghar ko pata. Chain ko plan nazar aata hai, raqam nahi.",
+  tagline:"Har mahina ghar ka kharch, raqam sirf ghar ko pata. Chain ko plan nazar aata hai, raqam nahi.",
   chips:["<b>6</b> maqsad walay lifafay","Raqam <b>band (encrypted)</b> — Zama FHE","Ghar wala sirf <b>apna lifafa</b> kholta hai","BSC testnet · chain <b>97</b>"],
-  lang:"Zuban", mode:"Mode", role:"Kis ki nazar se",
-  demoMode:"Demo (wallet nahi)", liveMode:"Live testnet",
+  lang:"Zuban", mode:"Tareeqa", role:"Kis ki nazar se",
+  demoMode:"Namuna demo (wallet nahi)", liveMode:"Live testnet",
   sender:"Bhejne wala (bahir)", ghar:"Ghar wale", pub:"Aam aadmi ki nazar",
-  bannerDemo:"<span class='big'>DEMO MODE</span> — namuna family, namuna raqam, sirf is browser mein save hai. Yahan kuch bhi chain par nahi hai aur wallet ki zaroorat nahi. Live testnet par jao, ya neeche asli chain wala saboot dekho. Sirf test value hai, asli paisa nahi.",
+  bannerDemo:"<span class='big'>NAMUNA DEMO</span> — namuna family, namuna raqam, sirf is browser mein save hai. Yahan kuch bhi chain par nahi hai aur wallet ki zaroorat nahi. Live testnet par jao, ya neeche asli chain wala saboot dekho. Sirf test value hai, asli paisa nahi.",
   bannerLive:"<span class='big'>LIVE TESTNET MODE</span> — sirf BSC testnet chain 97, sirf test value. Raqam transaction se pehle aap ke browser mein Zama SDK se band hoti hai. Mainnet (chain 56) qabool nahi; yahan asli paisa kabhi mat bhejo.",
   monthOf:m=>m+" ka plan",
   monthSubSender:"Raqam, tareekh, ghar walay ka naam aur (live mode ke liye) har lifafay ka wallet address badal sakte ho. Tabdeeli is browser mein save ho jati hai.",
-  monthSubGhar:"Baray button, ek hi kaam: apna lifafa kholo, phir confirm karo ke ghar kya pahuncha. Baaki lifafay band rahenge.",
+  monthSubGhar:"Raqam pehle band nazar aati hai, asal ki tarah. Apne lifafay par raqam dekho, phir confirm karo ke ghar kya pahuncha. Demo ki had: phone jis ke haath mein ho wo raqam dekh sakta hai — live mode mein sirf mutaliqa wallet khol sakta hai.",
   monthSubPublic:"Ye wo hai jo internet par har kisi ko nazar aata hai: maqsad, tareekh aur status — raqam kabhi nahi, mahine ka kul bhi nahi.",
   statEnvelopes:"lifafay", statConfirmed:"confirm ho gaye", statTotal:"kul plan (test units)",
   statSealedTotal:"mahine ka kul", sealedWord:"Band hai",
@@ -377,35 +395,37 @@ ru:{
   units:"test units", sealedAmount:"Band raqam",
   st:{planned:"Plan hai",confirmed:"Confirm — mil gaya",partial:"Kuch mila",notyet:"Abhi nahi mila"},
   confirmBtn:"✅ Mil gaya — confirm karo", partialBtn:"Kuch mila", notyetBtn:"Abhi nahi",
+  revealBtn:"👁 Meri raqam dekho (demo)", hideBtn:"🙈 Raqam chhupao",
   editAmount:"Raqam", editDue:"Tareekh", editNick:"Ghar walay ka naam (sirf yahan)", editAddr:"Wallet address (live mode)",
   remove:"Hatao",
-  toolsTitle:"Bhejne walay ke tools — hisaab, share, receipt",
+  toolsTitle:"Bhejne walay ke tools — hisaab, share, raseed",
   toolsSub:"Export/import se plan aap ki apni file mein rehta hai. Kuch bhi kahin upload nahi hota.",
   monthLabel:"Mahine ka naam", purpose:"Maqsad", amount:"Raqam (test units)", dueDay:"Tareekh (1–28)",
   nick:"Ghar walay ka naam (sirf is browser mein)", addr:"Wallet address (live mode ke liye lazmi)",
   add:"＋ Lifafa shamil karo", exp:"⬇ Hisaab export karo (JSON)", imp:"⬆ Hisaab import karo",
-  reset:"↺ Demo dobara shuru karo", copyFamily:"📋 Family summary copy karo", copyPublic:"📋 Public summary copy karo (raqam nahi)",
-  copyNote:"Family summary mein raqam shamil hai — sirf ghar walon ko bhejo. Public summary mein raqam nahi, kahin bhi share kar sakte ho. Message aap khud bhejte ho; ye app kuch nahi bhejti.",
+  reset:"↺ Demo dobara shuru karo", copyFamily:"📋 Family khulasa copy karo", copyPublic:"📋 Public khulasa copy karo (raqam nahi)",
+  copyNote:"Family khulasay mein raqam shamil hai — sirf ghar walon ko bhejo. Public summary mein raqam nahi, kahin bhi share kar sakte ho. Message aap khud bhejte ho; ye app kuch nahi bhejti.",
   copied:"Copy ho gaya. WhatsApp ya jahan chaho paste kar do.",
   copyFail:"Is browser mein copy nahi hua. Jo text box aaye use long-press karke khud copy kar lo.",
   maxEnv:"Ek plan mein zyada se zyada 6 lifafay hote hain — har maqsad ka ek. Pehle ek hatao.",
+  dupPurpose:"Is maqsad ka lifafa pehle se plan mein hai. Usi lifafay ko badlo — har maqsad ka ek hi lifafa hota hai.",
   minEnv:"Plan mein kam az kam 1 lifafa rakho.",
   imported:"Hisaab import ho gaya aur is browser mein save hai.",
   importBad:"Ye file sahi GharKharch hisaab nahi hai. Kuch tabdeel nahi hua.",
   resetDone:"Demo namuna January family par wapas aa gaya.",
-  receiptTitle:"Selective receipt — sirf wohi dikhao jo chaho",
+  receiptTitle:"Chuni hui raseed — sirf wohi dikhao jo chaho",
   receiptSub:"Ek lifafa chuno aur wo fields jo dikhane hain. App salted SHA-256 commitment aur reveal file banati hai: koi bhi check kar sakta hai ke dikhaye gaye fields commitment se milte hain, baghair chhupaye fields dekhe. Ye saboot hai ke reveal wohi hai jo commit kiya tha — chain par raqam ka asal saboot ghar walay ka apna lifafa kholna hai.",
-  receiptEnv:"Lifafa", receiptFields:{purpose:"Maqsad",amount:"Raqam",due:"Tareekh",status:"Status",month:"Mahina"},
-  receiptBtn:"⬇ Receipt banao (reveal file)", receiptPrint:"🖨 Receipt print karo", receiptVerify:"✔ Reveal file check karo",
-  receiptNone:"Dikhane ke liye kam az kam ek field chuno.",
-  receiptDone:c=>"Receipt ban gaya. Commitment: "+c,
-  receiptOk:"✔ Check pass — dikhaye gaye fields commitment se bilkul milte hain.",
-  receiptBad:"✖ Match nahi hua — ye reveal file badli gayi hai ya GharKharch receipt nahi hai.",
+  receiptEnv:"Lifafa", receiptFields:{purpose:"Maqsad",amount:"Raqam",due:"Tareekh",status:"Halat",month:"Mahina"},
+  receiptBtn:"⬇ Raseed banao (reveal file)", receiptPrint:"🖨 Raseed print karo", receiptVerify:"✔ Reveal file check karo",
+  receiptNone:"Dikhane ke liye kam az kam ek khana chuno.",
+  receiptDone:c=>"Raseed ban gayi. Commitment: "+c,
+  receiptOk:"✔ Check pass — dikhaye gaye khanay commitment se bilkul milte hain.",
+  receiptBad:"✖ Match nahi hua — ye reveal file badli gayi hai ya GharKharch raseed nahi hai.",
   liveTitle:"Live BSC testnet (chain 97) — asli band plan",
   liveSub:"Wo wallet connect karo jis mein gas ke liye testnet tBNB ho. Create karne par upar walay lifafon ki raqam aap ke browser mein band (Zama SDK) hoti hai, phir ek createPlan transaction jati hai. Ghar walay apna wallet connect karke sirf apna lifafa kholte hain (EIP-712 permit) aur chain par confirm karte hain. Plan load karne ke liye wallet nahi chahiye.",
   liveGuard:"⛔ Hifazat: ye page sirf BSC testnet (chain 97) par chalta hai. Wallet BSC mainnet (chain 56) ya kisi aur chain par ho to live kaam rok diya jayega aur switch karne ko kaha jayega. Is page se mainnet transaction kabhi approve mat karo, aur seed phrase ya private key kahin mat likho — ye app kabhi nahi mangti.",
   connect:"🔗 Wallet connect karo (testnet)", createLive:"🔒 Raqam band karke live plan banao",
-  planId:"Chain par Plan ID", loadPlan:"👀 Plan load karo (sirf dekhna)",
+  planId:"Chain par plan number", loadPlan:"👀 Plan load karo (sirf dekhna)",
   walletNone:"Koi wallet connect nahi. Demo mode aur plan dekhna phir bhi chalta hai.",
   walletOn:(a,c)=>"Connect hai: "+a+" · chain "+c+(c===97?" (BSC testnet ✔)":" — GALAT CHAIN, live kaam roka jayega"),
   noWalletApp:"Is browser mein wallet nahi mila. Wallet app/extension lagao (masalan MetaMask), BSC testnet (chain 97) add karo, faucet se muft tBNB lo, phir wapas aao. Demo mode mein in mein se kuch nahi chahiye.",
@@ -423,7 +443,7 @@ ru:{
   loadFail:"Ye plan load nahi hua. Plan ID aur internet check karke dobara try karo.",
   sdkFail:"Zama SDK apne CDN se load nahi hua, is liye live band/kholna abhi dastiyab nahi. Demo mode aur neeche chain wala saboot phir bhi chalta hai. Tafseel: ",
   liveFail:"Live kaam nahi hua. Koi raqam zahir nahi hui. Tafseel: ",
-  planSender:"Bhejne wala", planCreated:"Bana tha", yourEnv:"Aap ka lifafa", notYours:"Ye aap ka lifafa nahi",
+  planSender:"Bhejne wala", planCreated:"Bana tha", planTitle:id=>"Chain par plan "+id, yourEnv:"Aap ka lifafa", notYours:"Ye aap ka lifafa nahi",
   decryptBtn:"🔓 Meri raqam kholo", decryptTotalBtn:"🔓 Mahine ka kul kholo (bhejne wala)",
   decrypting:"Wallet se decrypt permit par dastakhat (EIP-712, gas nahi), phir Zama relayer/KMS raqam kholega…",
   decrypted:v=>"Aap ki raqam: "+v+" test units",
@@ -445,7 +465,7 @@ ru:{
     "Band handle par ACL ijazat ko hamesha ke liye samjho; isiliye upar wali selective receipt off-chain hai aur sirf chune gaye fields dikhati hai.",
     "Naam, mahine ka label aur demo raqam sirf is browser mein rehti hai (localStorage / aap ki export file). Live mode mein chain par sirf band raqam aur aam plan fields jate hain."],
   foot:"GharKharch Vault — BNB Privacy Hackathon, Zama track (BSC testnet par confidential onchain finance) ke liye banaya gaya. AI ki madad se build, submission mein wazeh likha jayega. Koi account nahi, signup nahi, asli paisa nahi.",
-  purposes:{rent:"Kiraya",rashan:"Rashan",school:"School fees",medicine:"Dawai",bills:"Bill (bijli/gas)",emergency:"Emergency"},
+  purposes:{rent:"Kiraya",rashan:"Rashan",school:"School ki fees",medicine:"Dawai",bills:"Bill (bijli/gas)",emergency:"Hungami kharcha"},
   waFamily:(m,lines,total)=>"GharKharch Vault — "+m+" ka plan (family hisaab, raqam shamil hai)\n"+lines.join("\n")+"\nKul plan: "+total+" test units",
   waPublic:(m,lines)=>"GharKharch Vault — "+m+" ka plan (public summary, raqam chain par band hai)\n"+lines.join("\n")+"\nRaqam band (encrypted) hai; sirf mutaliqa ghar wala apna lifafa khol sakta hai."
 }};
@@ -458,12 +478,29 @@ const SEED = [
   {purpose:"bills",amount:95,due:10,status:"planned",nick:"",addr:""},
   {purpose:"emergency",amount:150,due:15,status:"planned",nick:"",addr:""}
 ];
+function cleanEnvelope(e){
+  if(!e || !PURPOSE_KEYS.includes(e.purpose)) return null;
+  return {purpose:e.purpose,
+    amount:Math.max(1,Math.floor(Number(e.amount)||1)),
+    due:Math.min(28,Math.max(1,Math.floor(Number(e.due)||1))),
+    status:STATUS_KEYS.includes(e.status)?e.status:"planned",
+    nick:String(e.nick||"").slice(0,30), addr:String(e.addr||"").trim().slice(0,42)};
+}
 let state;
 try{ state = JSON.parse(localStorage.getItem("gharkharch-vault-v2")||"null"); }catch(e){ state = null; }
+if(state && Array.isArray(state.envelopes)){
+  state.envelopes = state.envelopes.map(cleanEnvelope).filter(Boolean).slice(0,6);
+  if(!["en","ru"].includes(state.lang)) state.lang = "en";
+  if(!["demo","live"].includes(state.mode)) state.mode = "demo";
+  if(!["sender","ghar","public"].includes(state.role)) state.role = "sender";
+  state.month = String(state.month||"January 2027").slice(0,40);
+  state.livePlanId = Math.max(0, Math.floor(Number(state.livePlanId)||0));
+}
 if(!state || !Array.isArray(state.envelopes) || !state.envelopes.length){
   state = {lang:"en", mode:"demo", role:"sender", month:"January 2027",
            envelopes:JSON.parse(JSON.stringify(SEED)), livePlanId:0};
 }
+const revealedDemo = new Set(); // in-memory only: demo Ghar reveal per envelope index
 function save(){ try{ localStorage.setItem("gharkharch-vault-v2", JSON.stringify(state)); }catch(e){} }
 function t(){ return I18N[state.lang] || I18N.en; }
 function el(id){ return document.getElementById(id); }
@@ -481,7 +518,8 @@ function download(name, obj){
 /* ================= render ================= */
 function render(){
   const L = t();
-  document.documentElement.lang = state.lang==="ru" ? "ur" : "en";
+  document.documentElement.lang = state.lang==="ru" ? "ur-Latn" : "en";
+  document.querySelectorAll(".bar").forEach((b,i)=>b.setAttribute("aria-label",[L.lang,L.mode,L.role][i]||""));
   el("tagline").textContent = L.tagline;
   el("chips").innerHTML = L.chips.map(c=>'<span class="chip">'+c+"</span>").join("");
   el("langLabel").textContent = L.lang; el("modeLabel").textContent = L.mode; el("roleLabel").textContent = L.role;
@@ -504,23 +542,26 @@ function render(){
   el("summary").innerHTML =
     '<div class="stat"><div class="n">'+state.envelopes.length+'</div><div class="l">'+esc(L.statEnvelopes)+"</div></div>"+
     '<div class="stat"><div class="n">'+confirmed+" / "+state.envelopes.length+'</div><div class="l">'+esc(L.statConfirmed)+"</div></div>"+
-    (state.role==="public"
+    (state.role!=="sender"
       ? '<div class="stat"><div class="n">🔒 '+esc(L.sealedWord)+'</div><div class="l">'+esc(L.statSealedTotal)+"</div></div>"
       : '<div class="stat"><div class="n">'+total.toLocaleString()+'</div><div class="l">'+esc(L.statTotal)+"</div></div>");
 
   el("envelopes").innerHTML = state.envelopes.map((e,i)=>{
     const pub = state.role==="public";
+    const sealedDemo = pub || (state.role==="ghar" && !revealedDemo.has(i));
     const who = pub ? L.assigned : (e.nick ? L.assignedTo(e.nick) : L.assigned);
     let h = '<article class="card"><div class="flap"></div><div class="inner">'+
       '<p class="purpose"><span class="ico" aria-hidden="true">'+PURPOSE_ICON[e.purpose]+'</span>'+esc(L.purposes[e.purpose]||e.purpose)+"</p>"+
       '<p class="meta">'+esc(L.due(e.due))+" · "+esc(who)+
       (!pub && e.addr ? " · <code>"+esc(shortAddr(e.addr))+"</code>" : "")+"</p>"+
-      (pub
+      (sealedDemo
         ? '<p class="amount sealed">🔒 '+esc(L.sealedAmount)+"</p>"
         : '<p class="amount">'+Number(e.amount).toLocaleString()+" <small>"+esc(L.units)+"</small></p>")+
       '<span class="status '+e.status+'">'+esc(L.st[e.status])+"</span>";
     if(state.role==="ghar"){
       h += '<div class="actions">'+
+        '<button class="gold" data-reveal="'+i+'" type="button">'+esc(revealedDemo.has(i)?L.hideBtn:L.revealBtn)+"</button></div>"+
+        '<div class="actions">'+
         '<button class="primary" data-setstatus="'+i+':confirmed" type="button">'+esc(L.confirmBtn)+"</button>"+
         '<button data-setstatus="'+i+':partial" type="button">'+esc(L.partialBtn)+"</button>"+
         '<button data-setstatus="'+i+':notyet" type="button">'+esc(L.notyetBtn)+"</button></div>";
@@ -537,6 +578,11 @@ function render(){
     return h + "</div></article>";
   }).join("");
 
+  document.querySelectorAll("[data-reveal]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.reveal;
+    revealedDemo.has(i) ? revealedDemo.delete(i) : revealedDemo.add(i);
+    render();
+  });
   document.querySelectorAll("[data-setstatus]").forEach(b=>b.onclick=()=>{
     const [i,s] = b.dataset.setstatus.split(":");
     state.envelopes[+i].status = s; save(); render();
@@ -562,16 +608,22 @@ function render(){
   el("monthLabel").textContent = L.monthLabel; el("monthInput").value = state.month;
   el("purposeLabel").textContent = L.purpose; el("amountLabel").textContent = L.amount;
   el("dueLabel").textContent = L.dueDay; el("nickLabel").textContent = L.nick; el("addrLabel").textContent = L.addr;
+  const prevPurpose = el("purpose").value;
   [...el("purpose").options].forEach(o=>o.textContent = PURPOSE_ICON[o.value]+" "+L.purposes[o.value]);
+  if(prevPurpose) el("purpose").value = prevPurpose;
   el("addBtn").textContent = L.add; el("exportBtn").textContent = L.exp; el("importBtn").textContent = L.imp;
   el("resetBtn").textContent = L.reset; el("copyFamilyBtn").textContent = L.copyFamily;
   el("copyPublicBtn").textContent = L.copyPublic; el("copyNote").textContent = L.copyNote;
   el("receiptTitle").textContent = L.receiptTitle; el("receiptSub").textContent = L.receiptSub;
   el("receiptEnvLabel").textContent = L.receiptEnv;
+  const prevReceiptEnv = el("receiptEnv").value;
+  const prevFields = [...document.querySelectorAll("[data-rfield]:checked")].map(c=>c.dataset.rfield);
   el("receiptEnv").innerHTML = state.envelopes.map((e,i)=>
     '<option value="'+i+'">'+PURPOSE_ICON[e.purpose]+" "+esc(L.purposes[e.purpose])+" — "+esc(L.due(e.due))+"</option>").join("");
+  if(prevReceiptEnv && +prevReceiptEnv < state.envelopes.length) el("receiptEnv").value = prevReceiptEnv;
   el("receiptFields").innerHTML = ["purpose","amount","due","status","month"].map(f=>
-    '<label class="check"><input type="checkbox" data-rfield="'+f+'"'+(f==="purpose"||f==="amount"?" checked":"")+"> "+esc(L.receiptFields[f])+"</label>").join("");
+    '<label class="check"><input type="checkbox" data-rfield="'+f+'"'+
+    ((prevFields.length ? prevFields.includes(f) : (f==="purpose"||f==="amount"))?" checked":"")+"> "+esc(L.receiptFields[f])+"</label>").join("");
   el("receiptBtn").textContent = L.receiptBtn; el("receiptPrintBtn").textContent = L.receiptPrint;
   el("receiptVerifyBtn").textContent = L.receiptVerify;
 
@@ -604,6 +656,7 @@ el("rolePublic").onclick=()=>{state.role="public";save();render();};
 el("monthInput").onchange=()=>{ state.month = el("monthInput").value.trim() || state.month; save(); render(); };
 el("addBtn").onclick=()=>{
   if(state.envelopes.length>=6){ msg("toolsMsg", t().maxEnv, "err"); return; }
+  if(state.envelopes.some(e=>e.purpose===el("purpose").value)){ msg("toolsMsg", t().dupPurpose, "err"); return; }
   state.envelopes.push({
     purpose: el("purpose").value,
     amount: Math.max(1, Math.floor(Number(el("amount").value)||1)),
@@ -629,14 +682,8 @@ el("importFile").onchange=async()=>{
     const data = JSON.parse(await f.text());
     if(!data || data.app!=="gharkharch-vault" || !Array.isArray(data.envelopes) ||
        data.envelopes.length<1 || data.envelopes.length>6) throw new Error("bad schema");
-    const clean = data.envelopes.map(e=>{
-      if(!PURPOSE_KEYS.includes(e.purpose)) throw new Error("bad purpose");
-      return {purpose:e.purpose,
-        amount:Math.max(1,Math.floor(Number(e.amount)||1)),
-        due:Math.min(28,Math.max(1,Math.floor(Number(e.due)||1))),
-        status:STATUS_KEYS.includes(e.status)?e.status:"planned",
-        nick:String(e.nick||"").slice(0,30), addr:String(e.addr||"").trim()};
-    });
+    const clean = data.envelopes.map(cleanEnvelope);
+    if(clean.some(e=>!e)) throw new Error("bad envelope");
     state.envelopes = clean;
     if(typeof data.month==="string" && data.month.trim()) state.month = data.month.trim().slice(0,40);
     save(); render(); msg("toolsMsg", t().imported, "ok");
@@ -646,7 +693,9 @@ async function copyText(text){
   try{ await navigator.clipboard.writeText(text); msg("toolsMsg", t().copied, "ok"); }
   catch(e){
     msg("toolsMsg", t().copyFail, "err");
-    const ta = document.createElement("textarea"); ta.value = text;
+    document.getElementById("copyFallback")?.remove();
+    const ta = document.createElement("textarea"); ta.id = "copyFallback"; ta.value = text;
+    ta.setAttribute("aria-label","Copy text");
     ta.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:99;background:#fff";
     document.body.appendChild(ta); ta.select();
     setTimeout(()=>ta.remove(), 30000);
@@ -695,7 +744,7 @@ el("receiptBtn").onclick=async()=>{
   msg("receiptMsg", t().receiptDone(r.commitment), "ok");
 };
 el("receiptPrintBtn").onclick=async()=>{
-  const r = lastReceipt || await makeReceipt(); if(!r) return;
+  const r = await makeReceipt(); if(!r) return;
   const L=t();
   const rows = Object.entries(r.fields).map(([k,v])=>{
     const val = k==="purpose" ? L.purposes[v] : k==="status" ? L.st[v] : k==="due" ? L.due(v) : v;
@@ -864,8 +913,18 @@ el("createLiveBtn").onclick=async()=>{
     const pc = publicClientOf(lib);
     const receipt = await pc.waitForTransactionReceipt({hash});
     if(receipt.status !== "success") throw new Error("createPlan reverted: "+hash);
-    const count = await pc.readContract({address:CONTRACT, abi:ABI, functionName:"planCount"});
-    state.livePlanId = Number(count - 1n); save();
+    let newPlanId = null;
+    for(const log of receipt.logs){
+      try{
+        const d = lib.viem.decodeEventLog({abi:ABI, data:log.data, topics:log.topics});
+        if(d.eventName==="PlanCreated"){ newPlanId = Number(d.args.planId); break; }
+      }catch(e){ /* other contracts' logs */ }
+    }
+    if(newPlanId===null){
+      const count = await pc.readContract({address:CONTRACT, abi:ABI, functionName:"planCount"});
+      newPlanId = Number(count - 1n);
+    }
+    state.livePlanId = newPlanId; save();
     el("planIdInput").value = state.livePlanId;
     msg("liveMsg", L.created(state.livePlanId, EXPLORER+"/tx/"+hash), "ok");
     await loadPlan(state.livePlanId);
@@ -902,7 +961,7 @@ function renderLivePlan(){
   if(!livePlan){ box.innerHTML=""; return; }
   const me = (wallet.account||"").toLowerCase();
   const isSender = me && livePlan.sender.toLowerCase()===me;
-  let h = '<h3>'+esc(L.monthOf("Plan "+livePlan.id))+"</h3>"+
+  let h = '<h3>'+esc(L.planTitle(livePlan.id))+"</h3>"+
     "<p>"+esc(L.planSender)+": <code>"+esc(shortAddr(livePlan.sender))+"</code> · "+
     esc(L.planCreated)+": "+esc(new Date(livePlan.createdAt*1000).toLocaleString())+"</p>";
   const totalKey = livePlan.id+":total";
@@ -975,8 +1034,8 @@ async function confirmLive(index, status){
   if(!livePlan) return;
   if(!(await ensureTestnet())) return;
   let lib;
-  try{ lib = await loadLibs(); }
-  catch(e){ msg("liveMsg", L.sdkFail + (e.message||e), "err"); return; }
+  try{ lib = await loadViem(); }
+  catch(e){ msg("liveMsg", L.liveFail + (e.message||e), "err"); return; }
   try{
     msg("liveMsg", L.confirming);
     const walletClient = lib.viem.createWalletClient({

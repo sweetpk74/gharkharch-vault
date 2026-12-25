@@ -40,7 +40,7 @@ feature here, it is the product.
 | Create-plan tx (plan 0, 6 encrypted envelopes) | [`0x976a99b0…efc20`](https://testnet.bscscan.com/tx/0x976a99b0ce13b9e7dbd9d6412127c6306c26d3a5dea25d713d73ed03ca0efc20) |
 | Recipient confirm tx | [`0x8aa1086a…a9c6`](https://testnet.bscscan.com/tx/0x8aa1086a76c6498ee129eabd7c9adc16e4d982b8202adf79a451dd2731d7a9c6) |
 
-assigned recipient decrypted only their own envelopes (**45,000** and
+The assigned recipient decrypted only their own envelopes (**45,000** and
 **12,000** test units, exact) via EIP-712 permit + Zama relayer/KMS and
 confirmed on-chain; the other recipient, a stranger wallet, and the
 recipient trying the monthly total were all blocked (**NOT_ENTITLED**);
@@ -83,9 +83,8 @@ Public / judges ──getPlan/getEnvelope──▶ addresses, purpose, due, stat
   loading for judges without a wallet. SDK/viem are lazy-loaded from pinned
   CDN URLs only when a live action runs; if they cannot load, the app says
   so plainly and demo + proof keep working. No private keys in the page,
-  no shared demo key.
-  round-trip script that produced the proof above. Throwaway testnet keys
-  live only in gitignored local files and are never printed or committed.
+  no shared demo key. Throwaway testnet keys live only in gitignored
+  local files and are never printed or committed.
 
 ## Confidentiality design
 
@@ -113,8 +112,9 @@ changed hands off-chain.
 Demo (no wallet, no install):
 
 ```bash
-cd app && python3 -m http.server 8791
+python3 -m http.server 8791   # from the repo root
 # open http://127.0.0.1:8791/index.html
+# or just use the public demo: https://sweetpk74.github.io/gharkharch-vault/
 ```
 
 Live testnet: open the same page, switch to **Live testnet**, connect a
@@ -125,12 +125,17 @@ recipient address on every envelope in the Sender view, then
 without a wallet: **Load plan 0** read-only and compare with the explorer
 links above.
 
-Tests (no gas, no deploy, no keys):
+Tests (no gas, no deploy, no keys): the suite resolves its pinned deps
+(solc, viem, @fhevm/solidity) and the round-trip evidence JSON from a
+local `spike/` workspace that is deliberately not in this repo (it sits
+next to gitignored throwaway keys), so it runs in the owner's workspace:
 
 ```bash
-cd spike && npm install   # pinned deps, once
-cd .. && node tests/run-tests.mjs
+node tests/run-tests.mjs   # 43 checks, all passing 25 Dec 2026
 ```
+
+Everything the evidence layer checks is independently verifiable from
+the explorer links above and read-only calls to the contract.
 
 43 checks: compile (solc 0.8.28, Cancun, viaIR) + ABI surface, source ACL /
 chain-guard / bounds / no-plaintext-event assertions, off-chain entitlement
@@ -140,12 +145,11 @@ confirm + non-sender auditor simulations revert). There is no local FHEVM
 mock in this environment, so `createPlan` execution is proven by the real
 testnet round-trip, not claimed from a local EVM run.
 
-Reproduce the spike (needs throwaway testnet tBNB; resume-safe, will not
-redeploy or recreate the plan):
-
-```bash
-cd spike && node compile.cjs && node roundtrip.mjs
-```
+The spike that produced the proof (deploy + encrypt + createPlan +
+recipient decrypt + confirm, 25 Dec 2026) ran from that same local
+workspace with a throwaway faucet-funded wallet; its scripts are not
+published because they sit next to the throwaway keys. The deployed
+contract, transactions and ACL behaviour above are the public proof.
 
 ## Mainnet readiness path
 
@@ -155,8 +159,8 @@ calldata, tests + explorer-verifiable proof, demo fallback if relayer/KMS
 is down, plain-language wrong-chain/no-wallet errors, one-language UX for
 low-literacy family members.
 
-Before any real-money version: Zama BSC mainnet availability (testnet-only
-today, mainnet planned 2027), confidential token leg (ERC-7984 cUSDT-style
+Before any real-money version: Zama BSC mainnet availability (this build
+targets BSC testnet only), confidential token leg (ERC-7984 cUSDT-style
 shielded transfer per envelope), independent audit, legal/KYC and
 money-transmission review per corridor, recipient address rotation guidance,
 relayer/KMS uptime + fallback plan, gas-cost measurement at mainnet prices,
@@ -176,8 +180,11 @@ tests/run-tests.mjs             43-check suite (compile/ACL/model/evidence/live-
 
 HackQuest registration done (GitHub `sweetpk74`, no fee/KYC/country/wallet
 asked). Contract deployed + round-trip PASS on BSC testnet 25 Dec 2026.
-Frontend phase 1 built locally; public hosting, repo publish, X post and
-HackQuest submission are deliberate later steps by the project owner.
+Frontend phase 1 built and published 25 Dec 2026: public demo at
+https://sweetpk74.github.io/gharkharch-vault/ and code at
+https://github.com/sweetpk74/gharkharch-vault . Browser-wallet live
+end-to-end still to be exercised with the owner; X post and HackQuest
+submission are deliberate later steps by the project owner.
 Deadline planning date: 15 Jan 2027 23:59 UTC (16 Jan 04:59 PKT);
 submit-ready target 13 Jan 2027. No win/prize guarantee; prize is cUSDT
 (confidential wrapped USDT), payout/KYC route still to confirm with

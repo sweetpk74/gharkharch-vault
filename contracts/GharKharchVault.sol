@@ -11,9 +11,11 @@ pragma solidity ^0.8.24;
 // `ZamaBscConfig` (BSC mainnet 56 / BSC testnet 97 / local 31337, testnet
 // protocol ID 10001); this contract uses it plus a constructor guard that
 // rejects every chain except 97 and local 31337, so it cannot be deployed to
-// BSC mainnet by mistake. NOT deployed yet — tBNB faucet spike still pending.
-// Deploy only with a throwaway testnet wallet funded by free faucet tBNB.
-// Key stays in local env, never repo.
+// BSC mainnet by mistake. Deployed 25 Dec 2026 on BSC testnet at
+// 0x0e4d0cec1739ef9146ed0121bfc76add9a86a9eb with a throwaway faucet-funded
+// wallet; full encrypt/createPlan/decrypt/confirm round-trip passed.
+// (This header comment was updated after deployment; logic unchanged.)
+// Keys stay in gitignored local files, never in the repo.
 //
 // Privacy model: amounts + monthly total are euint64 handles. Sender and the
 // assigned recipient can user-decrypt an envelope amount (EIP-712 via relayer);
