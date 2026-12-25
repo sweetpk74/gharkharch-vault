@@ -67,7 +67,7 @@
   .stat .l{color:var(--muted);font-size:14px;font-weight:650}
   /* ---------- envelope cards ---------- */
   .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-  @media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(min-width:1024px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .card{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:18px;
     position:relative;overflow:hidden;box-shadow:var(--shadow)}
   .card:before{content:"";position:absolute;inset:7px;border:1.5px dashed #EAD9AE;border-radius:13px;pointer-events:none}
@@ -95,6 +95,27 @@
   textarea{min-height:96px;resize:vertical}
   .row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
   @media(min-width:700px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}.row2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  /* Sender envelope edit form: one column on phones/touch (incl. mobile
+     browsers reporting a wide layout viewport), address always full width. */
+  .editgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px}
+  .editgrid>div{min-width:0}
+  .editgrid label{font-size:15px;line-height:1.3}
+  .editgrid input{min-width:0;width:100%}
+  @media(min-width:1024px){
+    .editgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .editgrid .wide{grid-column:1/-1}
+  }
+  @media(max-width:640px){
+    .wrap{padding:0 12px}
+    section.demoplan{padding:10px}
+    .panel{padding:14px}
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .card{padding:12px}
+    .editgrid{grid-template-columns:minmax(0,1fr)}
+    .editgrid .wide{grid-column:1/-1}
+    .editgrid label{font-size:15px;margin-top:10px}
+    .actions button{min-height:48px}
+  }
   .check{display:flex;gap:10px;align-items:center;font-weight:650;margin:8px 0;color:var(--ink)}
   .check input{width:26px;height:26px;min-height:26px;flex:0 0 auto;accent-color:var(--teal)}
   small{color:var(--muted)}
@@ -362,6 +383,8 @@ en:{
   loadFail:"Could not load that plan. Check the plan ID and your internet, then try again.",
   sdkFail:"The Zama SDK could not load from its CDN, so live encrypt/decrypt is unavailable right now. Demo mode and the on-chain proof below still work. Detail: ",
   liveFail:"Live action failed. No amounts were revealed. Detail: ",
+  unauthorized:"Your wallet did not authorize signing/sending from this browser, so nothing was sent and no funds moved. Tap “Connect wallet (testnet)”, approve this account, then retry once. If it still fails, open this same link in the Trust Wallet dApp browser and connect there. Never approve mainnet chain 56.",
+  accountChanged:"The connected wallet account changed while the amounts were being encrypted, so nothing was sent. Connect the same account again and retry. No funds moved.",
   planSender:"Sender", planCreated:"Created", planTitle:id=>"Plan "+id+" on-chain", yourEnv:"Your envelope", notYours:"Not your envelope",
   decryptBtn:"🔓 Decrypt my amount", decryptTotalBtn:"🔓 Decrypt monthly total (sender)",
   decrypting:"Asking your wallet to sign the decrypt permit (EIP-712, no gas), then the Zama relayer/KMS decrypts…",
@@ -460,6 +483,8 @@ ru:{
   loadFail:"Ye plan load nahi hua. Plan ID aur internet check karke dobara try karo.",
   sdkFail:"Zama SDK apne CDN se load nahi hua, is liye live band/kholna abhi dastiyab nahi. Demo mode aur neeche chain wala saboot phir bhi chalta hai. Tafseel: ",
   liveFail:"Live kaam nahi hua. Koi raqam zahir nahi hui. Tafseel: ",
+  unauthorized:"Wallet ne is browser se sign/send ki ijazat nahi di, is liye kuch bheja nahi gaya aur koi paisa nahi kata. “Wallet connect karo (testnet)” dabao, is account ko approve karo, phir ek dafa dobara try karo. Agar phir bhi na ho to yehi link Trust Wallet ke dApp browser mein khol kar wahan connect karo. Mainnet chain 56 kabhi approve mat karo.",
+  accountChanged:"Raqam band hotay waqt connected wallet account badal gaya, is liye kuch bheja nahi gaya. Wahi account dobara connect karke try karo. Koi paisa nahi kata.",
   planSender:"Bhejne wala", planCreated:"Bana tha", planTitle:id=>"Chain par plan "+id, yourEnv:"Aap ka lifafa", notYours:"Ye aap ka lifafa nahi",
   decryptBtn:"🔓 Meri raqam kholo", decryptTotalBtn:"🔓 Mahine ka kul kholo (bhejne wala)",
   decrypting:"Wallet se decrypt permit par dastakhat (EIP-712, gas nahi), phir Zama relayer/KMS raqam kholega…",
@@ -601,11 +626,11 @@ function render(){
         '<button data-setstatus="'+i+':notyet" type="button">'+esc(L.notyetBtn)+"</button></div>";
     }
     if(state.role==="sender"){
-      h += '<div class="row row2">'+
+      h += '<div class="editgrid">'+
         '<div><label for="amt-'+i+'">'+esc(L.editAmount)+'</label><input id="amt-'+i+'" data-edit="amount:'+i+'" type="number" min="1" step="1" inputmode="numeric" value="'+esc(e.amount)+'"></div>'+
         '<div><label for="due-'+i+'">'+esc(L.editDue)+'</label><input id="due-'+i+'" data-edit="due:'+i+'" type="number" min="1" max="28" inputmode="numeric" value="'+esc(e.due)+'"></div>'+
-        '<div><label for="nick-'+i+'">'+esc(L.editNick)+'</label><input id="nick-'+i+'" data-edit="nick:'+i+'" type="text" maxlength="30" value="'+esc(e.nick||"")+'"></div>'+
-        '<div><label for="addr-'+i+'">'+esc(L.editAddr)+'</label><input id="addr-'+i+'" data-edit="addr:'+i+'" type="text" placeholder="0x…" autocomplete="off" spellcheck="false" value="'+esc(e.addr||"")+'"></div>'+
+        '<div class="wide"><label for="nick-'+i+'">'+esc(L.editNick)+'</label><input id="nick-'+i+'" data-edit="nick:'+i+'" type="text" maxlength="30" value="'+esc(e.nick||"")+'"></div>'+
+        '<div class="wide"><label for="addr-'+i+'">'+esc(L.editAddr)+'</label><input id="addr-'+i+'" data-edit="addr:'+i+'" type="text" placeholder="0x…" autocomplete="off" spellcheck="false" value="'+esc(e.addr||"")+'"></div>'+
         "</div>"+
         '<div class="actions"><button class="ghost" data-remove="'+i+'" type="button">'+esc(L.remove)+"</button></div>";
     }
@@ -877,12 +902,20 @@ async function refreshWallet(){
   }catch(e){ /* keep last known */ }
   renderWalletInfo(); renderLivePlan();
 }
-function walletErrCode(e){
-  if(!e) return null;
+function walletErrCode(e, depth){
+  if(!e || (depth||0)>4) return null;
   if(e.code!==undefined && e.code!==null) return Number(e.code);
-  if(e.data && e.data.code!==undefined) return Number(e.data.code);
-  if(e.cause && e.cause.code!==undefined) return Number(e.cause.code);
-  return null;
+  const fromData = walletErrCode(e.data, (depth||0)+1);
+  return fromData!==null ? fromData : walletErrCode(e.cause, (depth||0)+1);
+}
+function isUnauthorizedWalletError(e){
+  if(walletErrCode(e)===4100) return true;
+  const text = String((e && (e.shortMessage||e.message)) || e || "") + " " +
+    String((e && e.cause && (e.cause.shortMessage||e.cause.message)) || "");
+  return /requested method and\/or account has not been authorized|unauthorized/i.test(text);
+}
+function liveErrorMessage(e, L){
+  return isUnauthorizedWalletError(e) ? L.unauthorized : L.liveFail + walletErrDetail(e);
 }
 function walletErrDetail(e){
   const code = walletErrCode(e);
@@ -931,6 +964,24 @@ async function ensureTestnet(){
   msg("liveMsg", L.connectedOk, "ok");
   return true;
 }
+/* Send with ONE direct eth_sendTransaction and minimal params only.
+   viem walletClient.writeContract first calls prepare/estimate/fee provider
+   methods that some mobile wallet browsers refuse as unauthorized (4100)
+   before any approval popup appears (Umer phone test, 25 Dec 2026). The
+   wallet estimates gas itself; calldata is encoded locally; receipt and
+   planId are read back over the public RPC client. Chain and account are
+   re-checked immediately before sending — mainnet 56 never sends. */
+async function directSendContract(lib, functionName, args, expectedAccount){
+  const L=t();
+  if(!(await ensureTestnet())) return null;
+  if(expectedAccount && (!wallet.account ||
+      wallet.account.toLowerCase()!==String(expectedAccount).toLowerCase())){
+    msg("liveMsg", L.accountChanged, "err"); return null;
+  }
+  const data = lib.viem.encodeFunctionData({abi:ABI, functionName, args});
+  return await window.ethereum.request({method:"eth_sendTransaction",
+    params:[{from:wallet.account, to:CONTRACT, data, value:"0x0"}]});
+}
 el("connectBtn").onclick=async()=>{
   const L=t();
   if(!window.ethereum){ msg("liveMsg", L.noWalletApp, "err"); return; }
@@ -942,7 +993,7 @@ el("connectBtn").onclick=async()=>{
     renderWalletInfo(); renderLivePlan();
   }catch(e){
     if(walletErrCode(e)===4001) msg("liveMsg", L.connectRejected, "err");
-    else msg("liveMsg", L.liveFail + walletErrDetail(e), "err");
+    else msg("liveMsg", liveErrorMessage(e, L), "err");
   }
 };
 if(window.ethereum && window.ethereum.on){
@@ -965,6 +1016,7 @@ el("createLiveBtn").onclick=async()=>{
   if(!state.envelopes.every(e=>Number.isInteger(Number(e.amount)) && Number(e.amount)>0)){
     msg("liveMsg", L.needAmounts, "err"); return; }
   if(!(await ensureTestnet())) return;
+  const senderAccount = wallet.account;
   let lib;
   try{ lib = await loadLibs(); }
   catch(e){ msg("liveMsg", L.sdkFail + (e.message||e), "err"); return; }
@@ -973,21 +1025,16 @@ el("createLiveBtn").onclick=async()=>{
     const sdk = await makeSdk(lib);
     const {encryptedValues, inputProof} = await sdk.encrypt({
       values: state.envelopes.map(e=>({value:BigInt(e.amount), type:"euint64"})),
-      contractAddress: CONTRACT, userAddress: wallet.account
+      contractAddress: CONTRACT, userAddress: senderAccount
     });
-    const monthKey = "0x" + await sha256Hex("gharkharch:"+state.month+":"+wallet.account+":"+Date.now());
-    const walletClient = lib.viem.createWalletClient({
-      account: wallet.account, chain: lib.viemChains.bscTestnet,
-      transport: lib.viem.custom(window.ethereum)});
+    const monthKey = "0x" + await sha256Hex("gharkharch:"+state.month+":"+senderAccount+":"+Date.now());
     msg("liveMsg", L.sending);
-    const hash = await walletClient.writeContract({
-      address: CONTRACT, abi: ABI, functionName:"createPlan",
-      args:[monthKey,
+    const hash = await directSendContract(lib, "createPlan", [monthKey,
         state.envelopes.map(e=>e.addr.trim()),
         state.envelopes.map(e=>PURPOSE_KEYS.indexOf(e.purpose)),
         state.envelopes.map(e=>e.due),
-        encryptedValues, inputProof]
-    });
+        encryptedValues, inputProof], senderAccount);
+    if(!hash) return;
     msg("liveMsg", L.waiting + " " + hash);
     const pc = publicClientOf(lib);
     const receipt = await pc.waitForTransactionReceipt({hash});
@@ -1005,9 +1052,10 @@ el("createLiveBtn").onclick=async()=>{
     }
     state.livePlanId = newPlanId; save();
     el("planIdInput").value = state.livePlanId;
-    msg("liveMsg", L.created(state.livePlanId, EXPLORER+"/tx/"+hash), "ok");
     await loadPlan(state.livePlanId);
-  }catch(e){ msg("liveMsg", L.liveFail + (e.shortMessage||e.message||e), "err"); }
+    /* loadPlan shows its own loaded message; restore created+tx on top */
+    msg("liveMsg", L.created(state.livePlanId, EXPLORER+"/tx/"+hash), "ok");
+  }catch(e){ msg("liveMsg", liveErrorMessage(e, L), "err"); }
 };
 
 async function loadPlan(id){
@@ -1107,30 +1155,28 @@ async function decryptHandle(which){
   }catch(e){
     const detail = String(e.code||"")+" "+String(e.message||e);
     msg("liveMsg", /NOT_ENTITLED|not entitled/i.test(detail) ? L.decryptDenied
-      : L.liveFail + (e.shortMessage||e.message||e), "err");
+      : liveErrorMessage(e, L), "err");
   }
 }
 async function confirmLive(index, status){
   const L=t();
   if(!livePlan) return;
   if(!(await ensureTestnet())) return;
+  const confirmerAccount = wallet.account;
   let lib;
   try{ lib = await loadViem(); }
   catch(e){ msg("liveMsg", L.liveFail + (e.message||e), "err"); return; }
   try{
     msg("liveMsg", L.confirming);
-    const walletClient = lib.viem.createWalletClient({
-      account: wallet.account, chain: lib.viemChains.bscTestnet,
-      transport: lib.viem.custom(window.ethereum)});
-    const hash = await walletClient.writeContract({
-      address:CONTRACT, abi:ABI, functionName:"confirmEnvelope",
-      args:[BigInt(livePlan.id), BigInt(index), status]});
+    const hash = await directSendContract(lib, "confirmEnvelope",
+      [BigInt(livePlan.id), BigInt(index), status], confirmerAccount);
+    if(!hash) return;
     const pc = publicClientOf(lib);
     const receipt = await pc.waitForTransactionReceipt({hash});
     if(receipt.status !== "success") throw new Error("confirm reverted: "+hash);
-    msg("liveMsg", L.confirmedLive(EXPLORER+"/tx/"+hash), "ok");
     await loadPlan(livePlan.id);
-  }catch(e){ msg("liveMsg", L.liveFail + (e.shortMessage||e.message||e), "err"); }
+    msg("liveMsg", L.confirmedLive(EXPLORER+"/tx/"+hash), "ok");
+  }catch(e){ msg("liveMsg", liveErrorMessage(e, L), "err"); }
 }
 
 render();
